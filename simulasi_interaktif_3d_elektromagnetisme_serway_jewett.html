@@ -1,0 +1,2768 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Interaktif 3D Elektromagnetisme: Hukum Gauss, Kapasitansi &amp; Medan Magnet</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka (Fun Headings), Nunito (Crisp Readable Body), JetBrains Mono (Numeric Readouts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- MathJax 3 Configuration & CDN -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <!-- Three.js r128 & OrbitControls CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'cursive', 'sans-serif'],
+            sans: ['Nunito', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Scrollbar cerah dan halus */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(241, 245, 249, 0.8);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.7);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.9);
+    }
+
+    /* Slider interaktif dengan warna dinamis sesuai modul aktif */
+    :root {
+      --slider-accent: #f97316;
+      --slider-track: #fed7aa;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      background: var(--slider-track);
+      border-radius: 999px;
+      outline: none;
+      border: 1.5px solid rgba(30, 41, 59, 0.12);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--slider-accent);
+      cursor: pointer;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+
+    /* Latar belakang kanvas studio terang lembut */
+    .canvas-studio-bg {
+      background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f8fafc 58%, #eef2ff 100%);
+    }
+
+    /* Kursor tangan kontras tinggi (28x28 px) pada area kanvas 3D */
+    #three-container,
+    #three-container canvas {
+      cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M11 4.5a1.6 1.6 0 0 1 3.2 0v6.5h.8V3.5a1.6 1.6 0 0 1 3.2 0v7.5h.8V5a1.6 1.6 0 0 1 3.2 0v7.5h.6a1.5 1.5 0 0 1 1.5 1.5v4.2c0 3.4-2.6 6.1-6 6.1h-4.6c-2.5 0-4.7-1.4-5.7-3.7l-2.3-4.9a1.6 1.6 0 0 1 2.8-1.5l1.7 2.5V6.5a1.6 1.6 0 0 1 3.2 0v4.5h.6V4.5z' fill='%231E1B4B' stroke='%23FBBF24' stroke-width='2' stroke-linejoin='round'/><rect x='10.2' y='22.2' width='9.2' height='3.2' rx='1.5' fill='%23F97316' stroke='%23FFFFFF' stroke-width='1.1'/></svg>") 14 14, grab !important;
+    }
+
+    #three-container:active,
+    #three-container canvas:active,
+    #three-container.is-grabbing,
+    #three-container.is-grabbing canvas {
+      cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M8.5 11.2a1.7 1.7 0 0 1 2.4-.2l.6.5V9.5a1.7 1.7 0 0 1 3.4 0v1.2h.6V9.2a1.7 1.7 0 0 1 3.4 0v1.8h.6V10a1.6 1.6 0 0 1 3.2 0v6.8c0 3.7-2.8 6.7-6.5 6.7h-4.2c-2.7 0-5.1-1.6-6.1-4.1l-1.4-3.5a1.7 1.7 0 0 1 2.8-1.8l1.2 1.2v-4.1z' fill='%23DC2626' stroke='%23FEF08A' stroke-width='2' stroke-linejoin='round'/><rect x='10.2' y='21.8' width='9.4' height='3.2' rx='1.5' fill='%231E1B4B' stroke='%23FEF08A' stroke-width='1.1'/></svg>") 14 14, grabbing !important;
+    }
+
+    /* Identitas footer biru-merah pudar yang tetap tajam terbaca */
+    .footer-identity {
+      background: linear-gradient(90deg, rgba(29, 78, 216, 0.78) 0%, rgba(124, 58, 237, 0.76) 50%, rgba(220, 38, 38, 0.78) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.02em;
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-[#FFFBF2] via-[#FFFDF9] to-[#F3F8FF] text-[#1E293B] font-sans antialiased overflow-x-hidden lg:overflow-hidden flex flex-col min-h-screen lg:h-screen select-none">
+
+  <!-- ===================================================================== -->
+  <!-- 1. BAGIAN ATAS: HEADER + TAB MODUL & SUBMENU                          -->
+  <!-- ===================================================================== -->
+  <header class="bg-white/90 backdrop-blur-md border-b-2 border-slate-200/90 px-3.5 py-2 shrink-0 z-20 shadow-sm">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2">
+      <!-- Judul Utama Fun & Ceria -->
+      <div class="flex items-center gap-3">
+        <div id="header-icon-box" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center shadow-md shrink-0 text-white border-2 border-white">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display text-base sm:text-lg md:text-xl font-bold tracking-tight text-slate-800 leading-tight">
+            Simulasi Interaktif 3D Elektromagnetisme: Hukum Gauss, Kapasitansi &amp; Medan Magnet
+          </h1>
+          </p>
+        </div>
+      </div>
+
+      <!-- Baris Tab 3 Modul Utama -->
+      <nav aria-label="Modul Utama" class="flex flex-wrap items-center gap-2" id="module-tabs">
+        <!-- Diisi secara dinamis oleh JS -->
+      </nav>
+    </div>
+
+    <!-- Baris Submenu Modul -->
+    <div class="mt-2 pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-1.5" id="submodule-tabs">
+        <!-- Diisi secara dinamis oleh JS -->
+      </div>
+      <div class="hidden 2xl:flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        Kontrol 3D: Seret Kiri (Putar) &bull; Gulir (Zoom) &bull; Seret Kanan (Geser)
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- AREA UTAMA: KIRI (KONTROL), TENGAH (KANVAS 3D), KANAN (KONSEP & DATA) -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden p-2 gap-2">
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- 2. BAGIAN KIRI: BLOCK PANEL KONTROL ANIMASI                         -->
+    <!-- ------------------------------------------------------------------- -->
+    <aside id="left-panel-card" class="w-full lg:w-80 xl:w-[335px] bg-[#FFF7ED] border-2 border-[#FDBA74] rounded-2xl flex flex-col shrink-0 lg:h-full shadow-sm overflow-hidden transition-colors duration-300">
+      <div id="left-panel-header" class="px-3.5 py-2.5 border-b-2 border-[#FDBA74] flex items-center justify-between bg-white/70">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-orange-500" id="left-panel-dot"></span>
+          <h2 class="font-display text-sm font-bold tracking-wide text-slate-800">Panel Kontrol Simulasi</h2>
+        </div>
+        <span id="active-chapter-badge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-orange-500 text-white shadow-sm">
+          Fluks Listrik
+        </span>
+      </div>
+
+      <div class="p-3 space-y-3 overflow-y-auto flex-1">
+        <!-- Kontrol Parameter Fisis Dinamis -->
+        <div id="dynamic-controls" class="space-y-2.5">
+          <!-- Slider & opsi submodul dirender secara dinamis -->
+        </div>
+
+        <!-- Tombol Aksi & Opsi Visual 3D -->
+        <div class="pt-2.5 border-t-2 border-slate-200/70 space-y-2.5">
+          <h3 class="font-display text-xs font-bold uppercase tracking-wider text-slate-600">Kontrol Animasi &amp; Tampilan 3D</h3>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="btn-play-pause" type="button" class="px-2 py-2 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1 transition shadow-sm border border-emerald-600/30">
+              <span id="play-pause-icon">⏸</span>
+              <span id="play-pause-text">Jeda</span>
+            </button>
+            <button id="btn-reset-params" type="button" class="px-2 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold transition shadow-sm border border-amber-600/30">
+              Reset Nilai
+            </button>
+            <button id="btn-reset-camera" type="button" class="px-2 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold transition shadow-sm border border-sky-600/30">
+              Reset Kamera
+            </button>
+          </div>
+
+          <!-- Opsi Tampilkan / Sembunyikan Elemen 3D -->
+          <div class="bg-white/90 rounded-2xl p-2.5 border-2 border-slate-200/90 space-y-2 shadow-xs">
+            <label class="flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+              <span>Garis Medan (<span class="font-mono text-orange-600">E</span>)/(<span class="font-mono text-emerald-600">B</span>)</span>
+              <input type="checkbox" id="toggle-field-lines" checked class="w-4 h-4 rounded accent-orange-500 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+              <span>Permukaan Gaussian / Batas</span>
+              <input type="checkbox" id="toggle-gauss-surface" checked class="w-4 h-4 rounded accent-orange-500 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+              <span>Vektor Normal (<span class="font-mono text-emerald-600">dA</span>) &amp; Gaya</span>
+              <input type="checkbox" id="toggle-normal-vectors" checked class="w-4 h-4 rounded accent-orange-500 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+              <span>Label Penunjuk 3D</span>
+              <input type="checkbox" id="toggle-labels" checked class="w-4 h-4 rounded accent-orange-500 cursor-pointer" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- 3. BAGIAN TENGAH: KANVAS SIMULASI 3D INTERAKTIF THREE.JS            -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="canvas-section" class="relative flex-1 min-h-[390px] lg:min-h-0 canvas-studio-bg rounded-2xl border-2 border-slate-300/90 overflow-hidden flex flex-col shadow-sm">
+      <!-- Kontainer WebGL Three.js -->
+      <div id="three-container" class="w-full h-full relative"></div>
+
+      <!-- SVG Overlay untuk Garis Penunjuk Label 3D -->
+      <svg id="label-leader-lines" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+      <!-- Kontainer HTML Overlay untuk Label Komponen 3D -->
+      <div id="labels-overlay" class="absolute inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+      <!-- Legenda Warna Terang di Pojok Kiri Atas Kanvas -->
+      <div class="absolute top-3 left-3 z-10 pointer-events-none flex flex-wrap gap-1.5 max-w-[90%]">
+        <div class="bg-white/90 backdrop-blur-md border-2 border-slate-200 rounded-full px-3 py-1 text-xs font-bold flex flex-wrap items-center gap-3 shadow-sm text-slate-700">
+          <span class="flex items-center gap-1.5 text-rose-600">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Muatan (+)
+          </span>
+          <span class="flex items-center gap-1.5 text-blue-600">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span> Muatan (&minus;)
+          </span>
+          <span class="flex items-center gap-1.5 text-orange-600">
+            <span class="w-3 h-1 rounded-full bg-orange-500 inline-block"></span> Medan <span class="font-mono">E</span>
+          </span>
+          <span class="flex items-center gap-1.5 text-emerald-600">
+            <span class="w-3 h-1 rounded-full bg-emerald-500 inline-block"></span> Medan <span class="font-mono">B</span> / <span class="font-mono">dA</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Petunjuk Kamera Singkat di Pojok Kanan Atas Kanvas -->
+      <div class="hidden sm:block absolute top-3 right-3 z-10 pointer-events-none">
+        <div class="bg-white/85 backdrop-blur-md border border-slate-200 rounded-full px-2.5 py-1 text-[11px] font-bold text-slate-600 shadow-xs">
+          Seret: Putar &bull; Gulir: Zoom &bull; Kanan: Geser
+        </div>
+      </div>
+
+      <!-- Judul Submodul Aktif di Pojok Bawah Kiri Kanvas -->
+      <div class="absolute bottom-3 left-3 right-3 sm:right-auto z-10 pointer-events-none">
+        <div id="canvas-title-badge" class="bg-white/92 backdrop-blur-md border-2 border-orange-300 rounded-2xl px-3.5 py-2 shadow-sm">
+          <p id="canvas-overlay-title" class="font-display text-sm font-bold text-orange-700">Fluks Listrik</p>
+          <p id="canvas-overlay-subtitle" class="text-xs font-semibold text-slate-600">Visualisasi garis medan listrik yang menembus bidang datar pada sudut orientasi $\theta$</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- 4. BAGIAN KANAN: PENJELASAN KONSEP & PEMBACAAN DATA REAL-TIME       -->
+    <!-- ------------------------------------------------------------------- -->
+    <aside id="right-panel-card" class="w-full lg:w-80 xl:w-[370px] bg-[#FFF7ED] border-2 border-[#FDBA74] rounded-2xl flex flex-col shrink-0 lg:h-full shadow-sm overflow-hidden transition-colors duration-300">
+      <div id="right-panel-header" class="px-3.5 py-2.5 border-b-2 border-[#FDBA74] flex items-center gap-2 bg-white/70">
+        <span class="w-3 h-3 rounded-full bg-amber-500" id="right-panel-dot"></span>
+        <h2 class="font-display text-sm font-bold tracking-wide text-slate-800">Konsep Fisika &amp; Data Real-Time</h2>
+      </div>
+
+      <div class="p-3 space-y-3 overflow-y-auto flex-1">
+        <!-- Kartu 1: Pembacaan Nilai Fisis Real-Time -->
+        <div id="readout-card" class="bg-white rounded-2xl p-3 border-2 border-orange-300 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span id="readout-card-title" class="font-display text-xs font-bold uppercase tracking-wider text-orange-600">Pembacaan Nilai Real-Time</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+          </div>
+          <div id="realtime-readout" class="space-y-1.5 text-xs font-mono">
+            <!-- Diisi secara dinamis -->
+          </div>
+        </div>
+
+        <!-- Kartu 2: Persamaan Matematis Utama (MathJax 3) -->
+        <div id="equation-card" class="bg-white rounded-2xl p-3 border-2 border-amber-300 shadow-xs">
+          <h3 id="equation-card-title" class="font-display text-xs font-bold uppercase tracking-wider text-amber-700 mb-1.5">Persamaan Matematis Utama</h3>
+          <div id="concept-equations" class="space-y-1.5 text-xs font-semibold text-slate-800 bg-slate-50/90 p-2.5 rounded-xl border border-slate-200 overflow-x-auto">
+            <!-- Dirender oleh MathJax 3 -->
+          </div>
+        </div>
+
+        <!-- Kartu 3: Penjelasan Konsep & Visualisasi 3D -->
+        <div class="bg-white rounded-2xl p-3 border-2 border-slate-200/90 space-y-2 shadow-xs">
+          <h3 id="concept-title" class="font-display text-sm font-bold text-slate-800">Penjelasan Konsep</h3>
+          <div id="concept-body" class="text-xs font-medium text-slate-700 leading-relaxed space-y-2">
+            <!-- Diisi secara dinamis -->
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 5. BAGIAN BAWAH HORIZONTAL: KONSTANTA, CATATAN PENTING & IDENTITAS    -->
+  <!-- ===================================================================== -->
+  <footer class="bg-white/95 border-t-2 border-slate-200 px-3.5 py-1.5 shrink-0 z-20">
+    <!-- Bar Informasi Horizontal: Konstanta Fisika & Catatan Penting Pitfall Prevention -->
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-1.5 text-xs">
+      <!-- Konstanta Fisika -->
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-700 font-semibold">
+        <span class="font-display font-bold text-indigo-600">Konstanta:</span>
+        <span class="font-mono text-[11px] bg-orange-50 text-orange-800 px-2 py-0.5 rounded-full border border-orange-200">$\epsilon_0 = 8,85 \times 10^{-12}\text{ C}^2/\text{N}\cdot\text{m}^2$</span>
+        <span class="font-mono text-[11px] bg-teal-50 text-teal-800 px-2 py-0.5 rounded-full border border-teal-200">$k_e = 8,99 \times 10^9\text{ N}\cdot\text{m}^2/\text{C}^2$</span>
+        <span class="font-mono text-[11px] bg-purple-50 text-purple-800 px-2 py-0.5 rounded-full border border-purple-200">$\mu_0 = 4\pi \times 10^{-7}\text{ T}\cdot\text{m/A}$</span>
+      </div>
+
+      <!-- Catatan Penting Anti-Miskonsepsi Dinamis per Submenu -->
+      <div class="flex items-center gap-2 bg-amber-50/90 px-3 py-0.5 rounded-full border border-amber-300/80 text-slate-700">
+        <span class="font-display font-bold text-amber-700 shrink-0">Catatan Penting:</span>
+        <span id="pitfall-note" class="text-[11px] font-semibold text-slate-700">
+          Fluks listrik nol ($\Phi_E = 0$) tidak selalu berarti medan listrik di setiap titik permukaan bernilai nol ($E = 0$).
+        </span>
+      </div>
+    </div>
+
+    <!-- Baris Identitas Wajib di Bagian Paling Bawah -->
+    <div class="mt-1 pt-1 border-t border-slate-200/70 text-center">
+      <p class="font-display text-xs font-bold footer-identity">
+        Simulasi Interaktif 3D Elektromagnetisme - Eko - Pendidikan Fisika
+      </p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA APLIKASI, TEMA WARNA DINAMIS & SIMULASI 3D THREE.JS            -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * Konstanta Fisika Fundamental (SI)
+     */
+    const EPS0 = 8.854e-12; // C^2 / (N m^2)
+    const KE = 8.988e9;     // N m^2 / C^2
+    const MU0 = 4 * Math.PI * 1e-7; // T m / A
+
+    /**
+     * Konfigurasi Tema Warna per Modul Utama (Serway & Jewett)
+     */
+    const MODULE_THEMES = {
+      mod24: {
+        name: 'Coral & Amber',
+        panelBg: '#FFF7ED',
+        panelBorder: '#FDBA74',
+        sliderAccent: '#F97316',
+        sliderTrack: '#FED7AA',
+        tabActiveClass: 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-orange-600 shadow-md shadow-orange-500/20',
+        subActiveClass: 'bg-orange-500 text-white border-orange-600 shadow-xs',
+        badgeClass: 'bg-orange-500 text-white',
+        headerIconClass: 'from-orange-400 to-amber-500',
+        dotClass: 'bg-orange-500',
+        titleTextClass: 'text-orange-700',
+        cardBorderClass: 'border-orange-300',
+        accentHex: 0xf97316
+      },
+      mod26: {
+        name: 'Teal & Sky',
+        panelBg: '#F0FDFA',
+        panelBorder: '#5EEAD4',
+        sliderAccent: '#0D9488',
+        sliderTrack: '#99F6E4',
+        tabActiveClass: 'bg-gradient-to-r from-teal-600 to-cyan-500 text-white border-teal-700 shadow-md shadow-teal-500/20',
+        subActiveClass: 'bg-teal-600 text-white border-teal-700 shadow-xs',
+        badgeClass: 'bg-teal-600 text-white',
+        headerIconClass: 'from-teal-500 to-cyan-500',
+        dotClass: 'bg-teal-600',
+        titleTextClass: 'text-teal-700',
+        cardBorderClass: 'border-teal-300',
+        accentHex: 0x0d9488
+      },
+      mod30: {
+        name: 'Indigo & Violet',
+        panelBg: '#F5F3FF',
+        panelBorder: '#C4B5FD',
+        sliderAccent: '#7C3AED',
+        sliderTrack: '#DDD6FE',
+        tabActiveClass: 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-violet-700 shadow-md shadow-violet-500/20',
+        subActiveClass: 'bg-violet-600 text-white border-violet-700 shadow-xs',
+        badgeClass: 'bg-violet-600 text-white',
+        headerIconClass: 'from-violet-500 to-fuchsia-500',
+        dotClass: 'bg-violet-600',
+        titleTextClass: 'text-violet-700',
+        cardBorderClass: 'border-violet-300',
+        accentHex: 0x7c3aed
+      }
+    };
+
+    /**
+     * Kurikulum Lengkap: 3 Modul Utama & 12 Submenu (Serway & Jewett 9th Ed.)
+     */
+    const CURRICULUM = [
+      {
+        id: 'mod24',
+        label: 'Hukum Gauss',
+        submodules: [
+          {
+            id: 'sub24_1',
+            code: 'Fluks Listrik',
+            title: 'Fluks Listrik',
+            subtitle: 'Fluks medan listrik seragam melalui bidang datar miring pada sudut orientasi $\\theta$',
+            defaults: { E: 600, area: 2.0, theta: 30 },
+            equations: [
+              '$$\\Phi_E = \\vec{E} \\cdot \\vec{A} = E A \\cos\\theta$$',
+              '$$\\Phi_E = \\int_{\\text{permukaan}} \\vec{E} \\cdot d\\vec{A}$$'
+            ],
+            conceptTitle: 'Konsep Fluks Listrik pada Bidang Datar (Bagian FLuks Listrik)',
+            conceptParagraphs: [
+              'Fluks listrik $\\Phi_E$ sebanding dengan banyaknya garis medan listrik yang menembus suatu permukaan. Ketika bidang seluas $A$ dimiringkan sehingga vektor normal $d\\vec{A}$ membentuk sudut $\\theta$ terhadap medan seragam $\\vec{E}$, luas efektif yang tegak lurus medan adalah $A_{\\perp} = A\\cos\\theta$.',
+              'Fluks mencapai nilai maksimum ($\\Phi_E = EA$) saat $\\theta = 0^\\circ$ ($\\vec{E} \\parallel d\\vec{A}$) dan bernilai nol saat $\\theta = 90^\\circ$ ($\\vec{E} \\perp d\\vec{A}$).'
+            ],
+            pitfall: 'Sudut $\\theta$ selalu diukur antara vektor medan $\\vec{E}$ dan vektor NORMAL permukaan $d\\vec{A}$, bukan sudut terhadap bidang permukaannya!'
+          },
+          {
+            id: 'sub24_2',
+            code: 'Gauss dan Permukaan Tertutup',
+            title: 'Gauss dan Permukaan Tertutup',
+            subtitle: 'Hubungan fluks netto permukaan tertutup dengan muatan terlingkupi $q_{\\text{in}}$',
+            defaults: { shape: 'cube', qInside: 0.0, E_ext: 400 },
+            equations: [
+              '$$\\Phi_E = \\oint \\vec{E} \\cdot d\\vec{A} = \\frac{q_{\\text{in}}}{\\epsilon_0}$$',
+              '$$\\text{Jika } q_{\\text{in}} = 0 \\implies \\Phi_{\\text{masuk}} + \\Phi_{\\text{keluar}} = 0$$'
+            ],
+            conceptTitle: 'Hukum Gauss & Permukaan Tertutup (Bagian Gauss dan Permukaan Tertutup)',
+            conceptParagraphs: [
+              'Pada setiap permukaan tertutup (permukaan Gaussian), vektor normal elemen luas $d\\vec{A}$ selalu diarahkan ke luar volume tertutup. Garis medan yang masuk menghasilkan fluks negatif ($\\cos 180^\\circ = -1$), sedangkan garis medan yang keluar menghasilkan fluks positif ($\\cos 0^\\circ = +1$).',
+              'Fluks listrik bersih yang menembus permukaan tertutup apa pun hanya bergantung pada muatan total di dalam permukaan ($q_{\\text{in}}$) dan tidak bergantung pada bentuk maupun ukuran permukaan tersebut.'
+            ],
+            pitfall: 'Fluks netto nol ($\\Phi_E = 0$) berarti jumlah garis medan yang masuk sama dengan yang keluar, BUKAN berarti kuat medan listrik $E = 0$ di permukaan.'
+          },
+          {
+            id: 'sub24_3',
+            code: 'Muatan Simetris',
+            title: 'Distribusi Muatan Simetris',
+            subtitle: 'Medan listrik pada bola isolator, silinder/kawat lurus, dan bidang tak hingga',
+            defaults: { geometry: 'sphere', density: 5.0, gaussR: 1.5 },
+            equations: [
+              '$$\\text{Bola } (r < a): E = \\frac{k_e Q}{a^3} r \\quad | \\quad (r \\ge a): E = \\frac{k_e Q}{r^2}$$',
+              '$$\\text{Kawat Lurus}: E = \\frac{\\lambda}{2\\pi\\epsilon_0 r} \\quad | \\quad \\text{Bidang}: E = \\frac{\\sigma}{2\\epsilon_0}$$'
+            ],
+            conceptTitle: 'Aplikasi Hukum Gauss pada Simetri Tinggi (Bagian 24.3)',
+            conceptParagraphs: [
+              'Dengan memilih permukaan Gaussian yang mengikuti simetri distribusi muatan, besar medan $E$ konstan pada permukaan tersebut sehingga dapat dikeluarkan dari tanda integral $\\oint \\vec{E} \\cdot d\\vec{A} = E A$.',
+              'Di dalam bola isolator bermuatan seragam ($r < a$), medan meningkat secara linear terhadap jarak $r$ karena muatan terlingkupi $q_{\\text{in}} = Q(r/a)^3$. Untuk kawat lurus tak hingga, medan meluruh sebagai $1/r$, sedangkan pelat luas tak hingga menghasilkan medan seragam $\\sigma/(2\\epsilon_0)$.'
+            ],
+            pitfall: 'Permukaan Gaussian adalah permukaan khayal matematis untuk mempermudah perhitungan, bukan benda fisik nyata.'
+          },
+          {
+            id: 'sub24_4',
+            code: 'Konduktor',
+            title: 'Konduktor dalam Kesetimbangan Elektrostatik',
+            subtitle: 'Bola bermuatan $+Q$ di dalam kulit bola konduktor konsentris bermuatan netto $-2Q$',
+            defaults: { innerQ: 4.0, shellNetQ: -8.0, probeR: 2.0 },
+            equations: [
+              '$$\\text{Dalam konduktor } (b < r < c): \\vec{E} = 0 \\implies q_{\\text{in}} = 0$$',
+              '$$q_{\\text{permukaan dalam}} = -q_{\\text{bola}}, \\quad q_{\\text{permukaan luar}} = q_{\\text{kulit}} - q_{\\text{dalam}}$$'
+            ],
+            conceptTitle: 'Konduktor dalam Kesetimbangan Elektrostatik (Bagian Konduktor)',
+            conceptParagraphs: [
+              'Dalam kesetimbangan elektrostatik, medan listrik di dalam bahan konduktor selalu bernilai nol ($E = 0$) dan seluruh muatan berlebih terdistribusi hanya pada permukaan konduktor.',
+              'Ketika bola bermuatan $+Q$ diletakkan di pusat rongga kulit bola konduktor bermuatan total $-2Q$, muatan sebesar $-Q$ ditarik ke permukaan dalam kulit ($r = b$) sehingga muatan terlingkupi untuk $b < r < c$ menjadi nol. Akibat kekekalan muatan, permukaan luar kulit ($r = c$) memiliki muatan $-Q$.'
+            ],
+            pitfall: 'Muatan berlebih pada konduktor terisolasi tidak pernah berada di bagian dalam volumenya, melainkan selalu bermigrasi ke permukaan luar.'
+          }
+        ]
+      },
+      {
+        id: 'mod26',
+        label: 'Kapasitansi & Dielektrik',
+        submodules: [
+          {
+            id: 'sub26_1',
+            code: 'Geometri',
+            title: 'Geometri Kapasitor',
+            subtitle: 'Kapasitor pelat sejajar, silinder konsentris (koaksial), dan bola konsentris',
+            defaults: { capGeo: 'parallel', areaOrLen: 4.0, sepOrOuter: 1.5, voltage: 12 },
+            equations: [
+              '$$C = \\frac{Q}{\\Delta V} \\quad | \\quad C_{\\text{pelat}} = \\frac{\\epsilon_0 A}{d}$$',
+              '$$C_{\\text{silinder}} = \\frac{\\ell}{2k_e \\ln(b/a)} \\quad | \\quad C_{\\text{bola}} = \\frac{ab}{k_e(b - a)}$$'
+            ],
+            conceptTitle: 'Perhitungan Kapasitansi Berdasarkan Geometri (Bagian 26.1 – 26.2)',
+            conceptParagraphs: [
+              'Kapasitansi $C$ menyatakan rasio besar muatan $Q$ pada salah satu konduktor terhadap beda potensial $\\Delta V$ di antara keduanya. Nilai $C$ selalu positif dan bergantung sepenuhnya pada ukuran geometris serta susunan konduktor.',
+              'Memperbesar luas permukaan pelat $A$ atau memperkecil jarak pisah $d$ meningkatkan kapasitas penyimpanan muatan pada beda potensial yang sama.'
+            ],
+            pitfall: 'Kapasitansi $C$ tidak bergantung pada muatan $Q$ maupun tegangan $\\Delta V$; menggandakan $\\Delta V$ akan menggandakan $Q$ sehingga rasio $C = Q/\\Delta V$ tetap konstan.'
+          },
+          {
+            id: 'sub26_2',
+            code: 'Rangkaian',
+            title: 'Rangkaian Kapasitor (Seri & Paralel)',
+            subtitle: 'Perbandingan distribusi muatan $Q$, tegangan $\\Delta V$, dan kapasitansi ekuivalen $C_{\\text{eq}}$',
+            defaults: { topology: 'parallel', c1: 3.0, c2: 6.0, vSource: 12.0 },
+            equations: [
+              '$$\\text{Paralel}: C_{\\text{eq}} = C_1 + C_2, \\quad \\Delta V_1 = \\Delta V_2 = \\Delta V$$',
+              '$$\\text{Seri}: \\frac{1}{C_{\\text{eq}}} = \\frac{1}{C_1} + \\frac{1}{C_2}, \\quad Q_1 = Q_2 = Q$$'
+            ],
+            conceptTitle: 'Kombinasi Kapasitor Seri dan Paralel (Bagian 26.3)',
+            conceptParagraphs: [
+              'Dalam susunan paralel, pelat-pelat sebelah kiri berada pada potensial yang sama dan pelat-pelat sebelah kanan juga berada pada potensial yang sama, sehingga $\\Delta V_1 = \\Delta V_2 = \\Delta V$ dan muatan totalnya $Q_{\\text{tot}} = Q_1 + Q_2$.',
+              'Dalam susunan seri, bagian tengah di antara kedua kapasitor membentuk konduktor terisolasi bermuatan netto nol. Oleh karena itu, muatan pada setiap kapasitor harus sama besar ($Q_1 = Q_2 = Q$), sedangkan tegangan sumber terbagi menjadi $\\Delta V = \\Delta V_1 + \\Delta V_2$.'
+            ],
+            pitfall: 'Pada rangkaian seri, kapasitansi ekuivalen $C_{\\text{eq}}$ selalu lebih kecil daripada kapasitor terkecil dalam rangkaian tersebut.'
+          },
+          {
+            id: 'sub26_3',
+            code: 'Energi',
+            title: 'Energi Tersimpan & Rapat Energi',
+            subtitle: 'Usaha pemindahan muatan dan energi potensial elektrostatik dalam medan listrik',
+            defaults: { area: 4.0, dist: 1.5, voltage: 15 },
+            equations: [
+              '$$U_E = \\frac{Q^2}{2C} = \\frac{1}{2}Q\\Delta V = \\frac{1}{2}C(\\Delta V)^2$$',
+              '$$u_E = \\frac{U_E}{A d} = \\frac{1}{2}\\epsilon_0 E^2$$'
+            ],
+            conceptTitle: 'Energi yang Tersimpan dalam Kapasitor Bermuatan (Bagian 26.4)',
+            conceptParagraphs: [
+              'Proses pengisian kapasitor membutuhkan kerja luar untuk memindahkan muatan melawan beda potensial yang terus meningkat. Usaha ini tersimpan sebagai energi potensial listrik $U_E$ di dalam medan listrik antar pelat.',
+              'Energi per satuan volume ruang di antara pelat disebut rapat energi elektrostatik $u_E = \\frac{1}{2}\\epsilon_0 E^2$, yang berlaku umum untuk setiap medan listrik di ruang hampa.'
+            ],
+            pitfall: 'Rumus energi kapasitor memuat faktor $\\frac{1}{2}$ ($U_E = \\frac{1}{2}Q\\Delta V$) karena potensial rata-rata selama pengisian dari $0$ hingga $\\Delta V$ adalah $\\frac{1}{2}\\Delta V$.'
+          },
+          {
+            id: 'sub26_4',
+            code: 'Dielektrik',
+            title: 'Dielektrik & Polarisasi Dipol',
+            subtitle: 'Penyisipan bahan dielektrik $\\kappa$, torsi dipol molekuler $\\vec{\\tau} = \\vec{p} \\times \\vec{E}$, dan medan induksi',
+            defaults: { kappa: 3.5, insertion: 1.0, batteryConnected: true, eFieldOn: true },
+            equations: [
+              '$$C = \\kappa C_0, \\quad E = \\frac{E_0}{\\kappa} = E_0 - E_{\\text{ind}}, \\quad \\sigma_{\\text{ind}} = \\left(\\frac{\\kappa - 1}{\\kappa}\\right)\\sigma$$',
+              '$$\\vec{\\tau} = \\vec{p} \\times \\vec{E}, \\quad U_E = -\\vec{p} \\cdot \\vec{E}$$'
+            ],
+            conceptTitle: 'Dielektrik & Deskripsi Atomik Polarisasi Dipol (Bagian 26.5 – 26.7)',
+            conceptParagraphs: [
+              'Bahan dielektrik adalah isolator non-konduktor yang meningkatkan kapasitansi sebesar faktor konstanta dielektrik $\\kappa$. Di dalam medan listrik $\\vec{E}_0$, dipol-dipol listrik molekuler mengalami torsi $\\vec{\\tau} = \\vec{p} \\times \\vec{E}$ sehingga berotasi sejajar medan.',
+              'Penyelarasan dipol memunculkan lapisan muatan terinduksi $\\pm\\sigma_{\\text{ind}}$ pada permukaan dielektrik yang menghasilkan medan lawan $\\vec{E}_{\\text{ind}}$, sehingga medan total di dalam dielektrik melemah menjadi $E = E_0/\\kappa$.'
+            ],
+            pitfall: 'Perhatikan apakah baterai tetap terhubung ($\\Delta V$ konstan, $Q = \\kappa Q_0$) atau sudah dilepas ($Q_0$ konstan, $\\Delta V = \\Delta V_0/\\kappa$) saat dielektrik disisipkan!'
+          }
+        ]
+      },
+      {
+        id: 'mod30',
+        label: 'Sumber Medan Magnet',
+        submodules: [
+          {
+            id: 'sub30_1',
+            code: 'Biot-Savart',
+            title: 'Hukum Biot-Savart',
+            subtitle: 'Medan magnet 3D di sekitar kawat lurus panjang dan pada sumbu loop arus melingkar',
+            defaults: { conductorType: 'wire', current: 6.0, distanceOrX: 1.2, reverseCurrent: false },
+            equations: [
+              '$$d\\vec{B} = \\frac{\\mu_0}{4\\pi}\\frac{I\\,d\\vec{s} \\times \\hat{r}}{r^2}$$',
+              '$$B_{\\text{kawat}} = \\frac{\\mu_0 I}{2\\pi a} \\quad | \\quad B_{x,\\text{loop}} = \\frac{\\mu_0 I a^2}{2(a^2 + x^2)^{3/2}}$$'
+            ],
+            conceptTitle: 'Hukum Biot-Savart & Kaidah Tangan Kanan (Bagian 30.1)',
+            conceptParagraphs: [
+              'Elemen penghantar berarus $I\\,d\\vec{s}$ menghasilkan medan magnet diferensial $d\\vec{B}$ yang tegak lurus terhadap bidang yang dibentuk oleh $d\\vec{s}$ dan vektor satuan posisi $\\hat{r}$.',
+              'Di sekitar kawat lurus panjang, garis medan magnet membentuk lingkaran-lingkaran konsentris dengan arah mengikuti kaidah tangan kanan. Pada sumbu loop melingkar, komponen tegak lurus saling meniadakan sehingga medan total berarah aksial.'
+            ],
+            pitfall: 'Berbeda dengan medan listrik muatan titik yang berarah radial, vektor medan magnet $d\\vec{B}$ selalu tegak lurus terhadap elemen arus $d\\vec{s}$ dan vektor posisi $\\hat{r}$.'
+          },
+          {
+            id: 'sub30_2',
+            code: 'Gaya Magnetik',
+            title: 'Gaya Magnetik Dua Kawat Sejajar',
+            subtitle: 'Interaksi tarik-menarik (arus searah) dan tolak-menolak (arus berlawanan arah)',
+            defaults: { i1: 6.0, i2: 6.0, wireSep: 1.8, sameDirection: true },
+            equations: [
+              '$$B_2 = \\frac{\\mu_0 I_2}{2\\pi a}, \\quad \\vec{F}_1 = I_1 \\vec{\\ell} \\times \\vec{B}_2$$',
+              '$$\\frac{F_B}{\\ell} = \\frac{\\mu_0 I_1 I_2}{2\\pi a}$$'
+            ],
+            conceptTitle: 'Gaya Magnetik Antar Dua Penghantar Sejajar (Bagian 30.2)',
+            conceptParagraphs: [
+              'Kawat 2 berarus $I_2$ menghasilkan medan magnet $\\vec{B}_2$ di lokasi kawat 1. Kawat 1 yang membawa arus $I_1$ di dalam medan $\\vec{B}_2$ mengalami gaya magnetik $\\vec{F}_1 = I_1 \\vec{\\ell} \\times \\vec{B}_2$.',
+              'Konduktor sejajar yang membawa arus searah akan saling tarik-menarik, sedangkan konduktor dengan arus berlawanan arah akan saling tolak-menolak dengan besar gaya per satuan panjang yang sama.'
+            ],
+            pitfall: 'Jangan tertukar dengan muatan listrik statis: pada arus listrik sejajar, arah arus yang SAMA justru menghasilkan gaya TARIK-MENARIK.'
+          },
+          {
+            id: 'sub30_3',
+            code: 'Ampere',
+            title: 'Hukum Ampère & Solenoida/Toroida',
+            subtitle: 'Integral lintasan tertutup $\\oint \\vec{B} \\cdot d\\vec{s} = \\mu_0 I$ pada solenoida dan toroida',
+            defaults: { coilType: 'solenoid', turnsN: 14, current: 5.0, probePos: 0.0 },
+            equations: [
+              '$$\\oint \\vec{B} \\cdot d\\vec{s} = \\mu_0 I_{\\text{terlingkupi}}$$',
+              '$$B_{\\text{solenoida}} = \\mu_0 \\frac{N}{\\ell} I = \\mu_0 n I \\quad | \\quad B_{\\text{toroida}} = \\frac{\\mu_0 N I}{2\\pi r}$$'
+            ],
+            conceptTitle: 'Hukum Ampère pada Solenoida & Toroida (Bagian 30.3 – 30.4)',
+            conceptParagraphs: [
+              'Hukum Ampère menyatakan bahwa integral garis $\\vec{B} \\cdot d\\vec{s}$ mengelilingi setiap lintasan tertutup sama dengan $\\mu_0 I$, di mana $I$ adalah arus total yang menembus luas yang dibatasi lintasan tersebut.',
+              'Di dalam solenoida ideal yang panjang, garis-garis medan magnet sejajar dan seragam dengan besar $B = \\mu_0 n I$, sedangkan medan di luarnya mendekati nol. Pada toroida, medan magnet terkurung sepenuhnya di dalam inti melingkar.'
+            ],
+            pitfall: 'Medan magnet di dalam solenoida ideal bergantung pada kerapatan lilitan $n = N/\\ell$ dan arus $I$, bukan pada jari-jari penampang solenoida.'
+          },
+          {
+            id: 'sub30_4',
+            code: 'Fluks Magnetik',
+            title: 'Fluks Magnetik & Magnetisme Materi',
+            subtitle: 'Hukum Gauss untuk magnetisme ($\\Phi_B = 0$) dan perilaku dipol spin dalam bahan magnetik',
+            defaults: { materialType: 'ferro', extB: 5.0, tempNoise: 0.2 },
+            equations: [
+              '$$\\Phi_B = \\int \\vec{B} \\cdot d\\vec{A}, \\quad \\oint_{\\text{tertutup}} \\vec{B} \\cdot d\\vec{A} = 0$$',
+              '$$\\vec{B} = \\vec{B}_0 + \\mu_0 \\vec{M} = \\kappa_m \\vec{B}_0$$'
+            ],
+            conceptTitle: 'Fluks Magnetik & Magnetisme dalam Materi (Bagian 30.5 – 30.6)',
+            conceptParagraphs: [
+              'Berbeda dengan garis medan listrik yang berawal dan berakhir pada muatan, garis medan magnet selalu membentuk lintasan tertutup tanpa kutub tunggal (monopol magnetik). Akibatnya, fluks magnetik netto melalui permukaan tertutup apa pun selalu nol ($\\oint \\vec{B} \\cdot d\\vec{A} = 0$).',
+              'Dalam bahan feromagnetik dan paramagnetik, momen dipol magnetik atomik cenderung sejajar dengan medan magnet eksternal $\\vec{B}_0$ sehingga memperkuat medan total, sedangkan bahan diamagnetik menghasilkan magnetisasi induksi lemah yang berlawanan arah.'
+            ],
+            pitfall: 'Tidak pernah ditemukan kutub magnet tunggal (monopol); memotong magnet batang menjadi dua selalu menghasilkan dua magnet dipol baru.'
+          }
+        ]
+      }
+    ];
+
+    /**
+     * State Global Aplikasi
+     */
+    const state = {
+      activeModuleIdx: 0,
+      activeSubmoduleIdx: 0,
+      isPlaying: true,
+      showFieldLines: true,
+      showGaussSurface: true,
+      showNormalVectors: true,
+      showLabels: true,
+      params: {},
+      time: 0,
+    };
+
+    // Variabel Three.js Global
+    let scene, camera, renderer, controls;
+    let simGroup;
+    let animatedItems = [];
+    let trackedLabels = [];
+
+    function getActiveModule() {
+      return CURRICULUM[state.activeModuleIdx];
+    }
+
+    function getActiveSubmodule() {
+      return CURRICULUM[state.activeModuleIdx].submodules[state.activeSubmoduleIdx];
+    }
+
+    function getActiveTheme() {
+      return MODULE_THEMES[getActiveModule().id];
+    }
+
+    function loadSubmoduleDefaults() {
+      const sub = getActiveSubmodule();
+      state.params = JSON.parse(JSON.stringify(sub.defaults));
+    }
+
+    /**
+     * Trigger MathJax 3 Rendering pada elemen tertentu
+     */
+    function typesetMath(elements) {
+      if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+        window.MathJax.typesetClear && window.MathJax.typesetClear(elements);
+        window.MathJax.typesetPromise(elements).catch((err) => console.warn('MathJax warning:', err));
+      }
+    }
+
+    /**
+     * Terapkan Tema Warna Dinamis sesuai Modul Aktif
+     */
+    function applyModuleTheme() {
+      const theme = getActiveTheme();
+      document.documentElement.style.setProperty('--slider-accent', theme.sliderAccent);
+      document.documentElement.style.setProperty('--slider-track', theme.sliderTrack);
+
+      const leftCard = document.getElementById('left-panel-card');
+      const rightCard = document.getElementById('right-panel-card');
+      const leftHeader = document.getElementById('left-panel-header');
+      const rightHeader = document.getElementById('right-panel-header');
+
+      leftCard.style.backgroundColor = theme.panelBg;
+      leftCard.style.borderColor = theme.panelBorder;
+      leftHeader.style.borderColor = theme.panelBorder;
+
+      rightCard.style.backgroundColor = theme.panelBg;
+      rightCard.style.borderColor = theme.panelBorder;
+      rightHeader.style.borderColor = theme.panelBorder;
+
+      const headerIcon = document.getElementById('header-icon-box');
+      headerIcon.className = `w-10 h-10 rounded-2xl bg-gradient-to-br ${theme.headerIconClass} flex items-center justify-center shadow-md shrink-0 text-white border-2 border-white transition-all`;
+
+      const badge = document.getElementById('active-chapter-badge');
+      badge.className = `text-xs font-mono font-bold px-2.5 py-0.5 rounded-full shadow-sm ${theme.badgeClass}`;
+
+      document.getElementById('left-panel-dot').className = `w-3 h-3 rounded-full ${theme.dotClass}`;
+      document.getElementById('right-panel-dot').className = `w-3 h-3 rounded-full ${theme.dotClass}`;
+
+      const canvasTitleBadge = document.getElementById('canvas-title-badge');
+      canvasTitleBadge.className = `bg-white/92 backdrop-blur-md border-2 ${theme.cardBorderClass} rounded-2xl px-3.5 py-2 shadow-sm`;
+      document.getElementById('canvas-overlay-title').className = `font-display text-sm font-bold ${theme.titleTextClass}`;
+
+      document.getElementById('readout-card').className = `bg-white rounded-2xl p-3 border-2 ${theme.cardBorderClass} shadow-xs`;
+      document.getElementById('readout-card-title').className = `font-display text-xs font-bold uppercase tracking-wider ${theme.titleTextClass}`;
+    }
+
+    /**
+     * Render Navigasi Atas (Tab Modul & Submenu)
+     */
+    function renderNavigation() {
+      const modContainer = document.getElementById('module-tabs');
+      const subContainer = document.getElementById('submodule-tabs');
+      modContainer.innerHTML = '';
+      subContainer.innerHTML = '';
+
+      CURRICULUM.forEach((mod, mIdx) => {
+        const isActive = mIdx === state.activeModuleIdx;
+        const mTheme = MODULE_THEMES[mod.id];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isActive
+          ? `px-3.5 py-1.5 rounded-full font-display text-xs sm:text-sm font-bold border-2 transition transform scale-[1.02] ${mTheme.tabActiveClass}`
+          : 'px-3.5 py-1.5 rounded-full font-display text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200/80 border-2 border-slate-200 transition';
+        btn.textContent = mod.label;
+        btn.addEventListener('click', () => {
+          if (state.activeModuleIdx !== mIdx) {
+            state.activeModuleIdx = mIdx;
+            state.activeSubmoduleIdx = 0;
+            loadSubmoduleDefaults();
+            refreshAllUI();
+          }
+        });
+        modContainer.appendChild(btn);
+      });
+
+      const currentMod = getActiveModule();
+      const activeTheme = getActiveTheme();
+
+      currentMod.submodules.forEach((sub, sIdx) => {
+        const isActive = sIdx === state.activeSubmoduleIdx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isActive
+          ? `px-3 py-1 rounded-full text-xs font-extrabold border-2 transition ${activeTheme.subActiveClass}`
+          : 'px-3 py-1 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-300 transition';
+        btn.textContent = sub.title;
+        btn.addEventListener('click', () => {
+          if (state.activeSubmoduleIdx !== sIdx) {
+            state.activeSubmoduleIdx = sIdx;
+            loadSubmoduleDefaults();
+            refreshAllUI();
+          }
+        });
+        subContainer.appendChild(btn);
+      });
+    }
+
+    /**
+     * Helper Pembuat Kontrol UI (Slider & Tombol Pilihan Pil)
+     */
+    function createSliderControl({ label, unit, min, max, step, value, onChange }) {
+      const theme = getActiveTheme();
+      const wrap = document.createElement('div');
+      wrap.className = 'bg-white/95 p-2.5 rounded-2xl border-2 border-slate-200/90 space-y-1.5 shadow-xs';
+
+      const header = document.createElement('div');
+      header.className = 'flex items-center justify-between text-xs gap-2';
+
+      const lbl = document.createElement('span');
+      lbl.className = 'text-slate-700 font-bold';
+      lbl.innerHTML = label;
+
+      const valBadge = document.createElement('span');
+      valBadge.className = `font-mono text-xs font-bold px-2 py-0.5 rounded-full shadow-2xs shrink-0 ${theme.badgeClass}`;
+      valBadge.textContent = `${Number(value).toFixed(step < 0.1 ? 2 : step < 1 ? 1 : 0)} ${unit}`;
+
+      header.appendChild(lbl);
+      header.appendChild(valBadge);
+
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.min = min;
+      input.max = max;
+      input.step = step;
+      input.value = value;
+      input.className = 'w-full cursor-pointer';
+
+      input.addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        valBadge.textContent = `${v.toFixed(step < 0.1 ? 2 : step < 1 ? 1 : 0)} ${unit}`;
+        onChange(v);
+      });
+
+      wrap.appendChild(header);
+      wrap.appendChild(input);
+      return wrap;
+    }
+
+    function createOptionGroupControl({ label, options, currentValue, onChange }) {
+      const theme = getActiveTheme();
+      const wrap = document.createElement('div');
+      wrap.className = 'bg-white/95 p-2.5 rounded-2xl border-2 border-slate-200/90 space-y-2 shadow-xs';
+
+      const lbl = document.createElement('div');
+      lbl.className = 'text-xs text-slate-700 font-bold';
+      lbl.innerHTML = label;
+      wrap.appendChild(lbl);
+
+      const grid = document.createElement('div');
+      grid.className = `grid grid-cols-${options.length} gap-1.5`;
+
+      options.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = opt.value === currentValue;
+        btn.className = active
+          ? `px-2 py-1.5 rounded-full text-xs font-extrabold border-2 transition ${theme.subActiveClass}`
+          : 'px-2 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-300 transition';
+        btn.textContent = opt.label;
+        btn.addEventListener('click', () => {
+          onChange(opt.value);
+          renderLeftControls();
+          rebuild3DScene();
+          updateRightPanel();
+        });
+        grid.appendChild(btn);
+      });
+
+      wrap.appendChild(grid);
+      return wrap;
+    }
+
+    /**
+     * Render Kontrol Panel Kiri Sesuai Submenu Aktif
+     */
+    function renderLeftControls() {
+      const container = document.getElementById('dynamic-controls');
+      container.innerHTML = '';
+      const sub = getActiveSubmodule();
+      const p = state.params;
+
+      document.getElementById('active-chapter-badge').textContent = sub.code;
+
+      if (sub.id === 'sub24_1') {
+        container.appendChild(createSliderControl({
+          label: 'Kuat Medan Listrik ($E$)',
+          unit: 'N/C',
+          min: 100,
+          max: 1000,
+          step: 50,
+          value: p.E,
+          onChange: (v) => { p.E = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Luas Bidang ($A$)',
+          unit: 'm²',
+          min: 1.0,
+          max: 4.0,
+          step: 0.2,
+          value: p.area,
+          onChange: (v) => { p.area = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Sudut Normal terhadap $\\vec{E}$ ($\\theta$)',
+          unit: '°',
+          min: 0,
+          max: 90,
+          step: 5,
+          value: p.theta,
+          onChange: (v) => { p.theta = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+      }
+
+      else if (sub.id === 'sub24_2') {
+        container.appendChild(createOptionGroupControl({
+          label: 'Bentuk Permukaan Tertutup',
+          options: [
+            { label: 'Kubus Tertutup', value: 'cube' },
+            { label: 'Bola Tertutup', value: 'sphere' }
+          ],
+          currentValue: p.shape,
+          onChange: (val) => { p.shape = val; }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Muatan di Dalam ($q_{\\text{in}}$)',
+          unit: 'nC',
+          min: -10.0,
+          max: 10.0,
+          step: 1.0,
+          value: p.qInside,
+          onChange: (v) => { p.qInside = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Medan Luar Seragam ($E_{\\text{ext}}$)',
+          unit: 'N/C',
+          min: 0,
+          max: 800,
+          step: 50,
+          value: p.E_ext,
+          onChange: (v) => { p.E_ext = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+      }
+
+      else if (sub.id === 'sub24_3') {
+        container.appendChild(createOptionGroupControl({
+          label: 'Simetri Distribusi Muatan',
+          options: [
+            { label: 'Bola Isolator', value: 'sphere' },
+            { label: 'Kawat Lurus', value: 'cylinder' },
+            { label: 'Bidang Luas', value: 'plane' }
+          ],
+          currentValue: p.geometry,
+          onChange: (val) => { p.geometry = val; }
+        }));
+        container.appendChild(createSliderControl({
+          label: p.geometry === 'sphere' ? 'Muatan Total ($Q$)' : p.geometry === 'cylinder' ? 'Rapat Muatan ($\\lambda$)' : 'Rapat Muatan ($\\sigma$)',
+          unit: p.geometry === 'sphere' ? 'μC' : p.geometry === 'cylinder' ? 'μC/m' : 'μC/m²',
+          min: -8.0,
+          max: 8.0,
+          step: 0.5,
+          value: p.density,
+          onChange: (v) => { p.density = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Jari-jari / Jarak Permukaan Gauss ($r$)',
+          unit: 'm',
+          min: 0.4,
+          max: 2.6,
+          step: 0.1,
+          value: p.gaussR,
+          onChange: (v) => { p.gaussR = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+      }
+
+      else if (sub.id === 'sub24_4') {
+        container.appendChild(createSliderControl({
+          label: 'Muatan Bola Dalam ($+Q$)',
+          unit: 'μC',
+          min: 1.0,
+          max: 8.0,
+          step: 0.5,
+          value: p.innerQ,
+          onChange: (v) => { p.innerQ = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Muatan Netto Kulit Konduktor',
+          unit: 'μC',
+          min: -12.0,
+          max: 6.0,
+          step: 0.5,
+          value: p.shellNetQ,
+          onChange: (v) => { p.shellNetQ = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Radius Permukaan Gauss ($r$)',
+          unit: 'cm',
+          min: 0.5,
+          max: 3.2,
+          step: 0.1,
+          value: p.probeR,
+          onChange: (v) => { p.probeR = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+      }
+
+      else if (sub.id === 'sub26_1') {
+        container.appendChild(createOptionGroupControl({
+          label: 'Geometri Kapasitor',
+          options: [
+            { label: 'Pelat Sejajar', value: 'parallel' },
+            { label: 'Silinder', value: 'cylindrical' },
+            { label: 'Bola', value: 'spherical' }
+          ],
+          currentValue: p.capGeo,
+          onChange: (val) => { p.capGeo = val; }
+        }));
+        container.appendChild(createSliderControl({
+          label: p.capGeo === 'parallel' ? 'Luas Pelat ($A$)' : p.capGeo === 'cylindrical' ? 'Panjang ($\\ell$)' : 'Jari-jari Dalam ($a$)',
+          unit: p.capGeo === 'parallel' ? 'cm²' : 'cm',
+          min: 1.0,
+          max: 6.0,
+          step: 0.2,
+          value: p.areaOrLen,
+          onChange: (v) => { p.areaOrLen = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: p.capGeo === 'parallel' ? 'Jarak Pelat ($d$)' : 'Jari-jari Luar ($b$)',
+          unit: p.capGeo === 'parallel' ? 'mm' : 'cm',
+          min: p.capGeo === 'parallel' ? 0.6 : 1.8,
+          max: p.capGeo === 'parallel' ? 3.0 : 4.5,
+          step: 0.1,
+          value: p.sepOrOuter,
+          onChange: (v) => { p.sepOrOuter = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Beda Potensial ($\\Delta V$)',
+          unit: 'V',
+          min: 2,
+          max: 24,
+          step: 1,
+          value: p.voltage,
+          onChange: (v) => { p.voltage = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+      }
+
+      else if (sub.id === 'sub26_2') {
+        container.appendChild(createOptionGroupControl({
+          label: 'Susunan Rangkaian',
+          options: [
+            { label: 'Paralel ($C_1 \\parallel C_2$)', value: 'parallel' },
+            { label: 'Seri ($C_1 - C_2$)', value: 'series' }
+          ],
+          currentValue: p.topology,
+          onChange: (val) => { p.topology = val; }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Kapasitor 1 ($C_1$)',
+          unit: 'μF',
+          min: 1.0,
+          max: 10.0,
+          step: 0.5,
+          value: p.c1,
+          onChange: (v) => { p.c1 = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Kapasitor 2 ($C_2$)',
+          unit: 'μF',
+          min: 1.0,
+          max: 10.0,
+          step: 0.5,
+          value: p.c2,
+          onChange: (v) => { p.c2 = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Tegangan Sumber ($\\Delta V$)',
+          unit: 'V',
+          min: 3,
+          max: 24,
+          step: 1,
+          value: p.vSource,
+          onChange: (v) => { p.vSource = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+      }
+
+      else if (sub.id === 'sub26_3') {
+        container.appendChild(createSliderControl({
+          label: 'Luas Pelat ($A$)',
+          unit: 'cm²',
+          min: 1.5,
+          max: 6.0,
+          step: 0.3,
+          value: p.area,
+          onChange: (v) => { p.area = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Jarak Antar Pelat ($d$)',
+          unit: 'mm',
+          min: 0.8,
+          max: 3.0,
+          step: 0.1,
+          value: p.dist,
+          onChange: (v) => { p.dist = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Beda Potensial ($\\Delta V$)',
+          unit: 'V',
+          min: 3,
+          max: 24,
+          step: 1,
+          value: p.voltage,
+          onChange: (v) => { p.voltage = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+      }
+
+      else if (sub.id === 'sub26_4') {
+        container.appendChild(createOptionGroupControl({
+          label: 'Kondisi Sumber Tegangan',
+          options: [
+            { label: 'Baterai Terhubung ($\\Delta V$ Tetap)', value: true },
+            { label: 'Baterai Dilepas ($Q_0$ Tetap)', value: false }
+          ],
+          currentValue: p.batteryConnected,
+          onChange: (val) => { p.batteryConnected = val; }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Konstanta Dielektrik ($\\kappa$)',
+          unit: '',
+          min: 1.0,
+          max: 7.0,
+          step: 0.2,
+          value: p.kappa,
+          onChange: (v) => { p.kappa = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Fraksi Penyisipan ($f$)',
+          unit: '',
+          min: 0.0,
+          max: 1.0,
+          step: 0.05,
+          value: p.insertion,
+          onChange: (v) => { p.insertion = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createOptionGroupControl({
+          label: 'Medan Eksternal (Torsi Dipol)',
+          options: [
+            { label: 'Medan Aktif ($\\vec{E}_0 \\neq 0$)', value: true },
+            { label: 'Medan Mati (Acak)', value: false }
+          ],
+          currentValue: p.eFieldOn,
+          onChange: (val) => { p.eFieldOn = val; }
+        }));
+      }
+
+      else if (sub.id === 'sub30_1') {
+        container.appendChild(createOptionGroupControl({
+          label: 'Bentuk Penghantar Berarus',
+          options: [
+            { label: 'Kawat Lurus Panjang', value: 'wire' },
+            { label: 'Loop Arus Melingkar', value: 'loop' }
+          ],
+          currentValue: p.conductorType,
+          onChange: (val) => { p.conductorType = val; }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Kuat Arus Listrik ($I$)',
+          unit: 'A',
+          min: 1.0,
+          max: 15.0,
+          step: 0.5,
+          value: p.current,
+          onChange: (v) => { p.current = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: p.conductorType === 'wire' ? 'Jarak Radial ($a$)' : 'Posisi pada Sumbu ($x$)',
+          unit: 'cm',
+          min: p.conductorType === 'wire' ? 0.5 : 0.0,
+          max: 3.0,
+          step: 0.1,
+          value: p.distanceOrX,
+          onChange: (v) => { p.distanceOrX = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createOptionGroupControl({
+          label: 'Arah Aliran Arus ($I$)',
+          options: [
+            { label: 'Normal (+)', value: false },
+            { label: 'Terbalik (−)', value: true }
+          ],
+          currentValue: p.reverseCurrent,
+          onChange: (val) => { p.reverseCurrent = val; }
+        }));
+      }
+
+      else if (sub.id === 'sub30_2') {
+        container.appendChild(createOptionGroupControl({
+          label: 'Arah Relatif Arus $I_1$ & $I_2$',
+          options: [
+            { label: 'Searah (Tarik)', value: true },
+            { label: 'Berlawanan (Tolak)', value: false }
+          ],
+          currentValue: p.sameDirection,
+          onChange: (val) => { p.sameDirection = val; }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Arus Kawat 1 ($I_1$)',
+          unit: 'A',
+          min: 1.0,
+          max: 15.0,
+          step: 0.5,
+          value: p.i1,
+          onChange: (v) => { p.i1 = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Arus Kawat 2 ($I_2$)',
+          unit: 'A',
+          min: 1.0,
+          max: 15.0,
+          step: 0.5,
+          value: p.i2,
+          onChange: (v) => { p.i2 = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Jarak Antar Kawat ($a$)',
+          unit: 'cm',
+          min: 1.0,
+          max: 3.5,
+          step: 0.1,
+          value: p.wireSep,
+          onChange: (v) => { p.wireSep = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+      }
+
+      else if (sub.id === 'sub30_3') {
+        container.appendChild(createOptionGroupControl({
+          label: 'Bentuk Kumparan',
+          options: [
+            { label: 'Solenoida Lurus', value: 'solenoid' },
+            { label: 'Toroida Melingkar', value: 'toroid' }
+          ],
+          currentValue: p.coilType,
+          onChange: (val) => { p.coilType = val; }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Jumlah Lilitan ($N$)',
+          unit: 'lilitan',
+          min: 6,
+          max: 24,
+          step: 2,
+          value: p.turnsN,
+          onChange: (v) => { p.turnsN = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Kuat Arus Kumparan ($I$)',
+          unit: 'A',
+          min: 1.0,
+          max: 12.0,
+          step: 0.5,
+          value: p.current,
+          onChange: (v) => { p.current = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+      }
+
+      else if (sub.id === 'sub30_4') {
+        container.appendChild(createOptionGroupControl({
+          label: 'Jenis Bahan Magnetik',
+          options: [
+            { label: 'Feromagnetik', value: 'ferro' },
+            { label: 'Paramagnetik', value: 'para' },
+            { label: 'Diamagnetik', value: 'dia' }
+          ],
+          currentValue: p.materialType,
+          onChange: (val) => { p.materialType = val; }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Medan Magnet Luar ($B_0$)',
+          unit: 'mT',
+          min: 0.0,
+          max: 10.0,
+          step: 0.5,
+          value: p.extB,
+          onChange: (v) => { p.extB = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+        container.appendChild(createSliderControl({
+          label: 'Agitasi Termal ($T$)',
+          unit: '',
+          min: 0.05,
+          max: 1.0,
+          step: 0.05,
+          value: p.tempNoise,
+          onChange: (v) => { p.tempNoise = v; rebuild3DScene(); updateRightPanel(); }
+        }));
+      }
+
+      typesetMath([container]);
+    }
+
+    /**
+     * Render Panel Kanan (Pembacaan Nilai Fisis Real-Time, Persamaan MathJax, Penjelasan)
+     */
+    function updateRightPanel() {
+      const sub = getActiveSubmodule();
+      const p = state.params;
+
+      document.getElementById('canvas-overlay-title').textContent = sub.title;
+      document.getElementById('canvas-overlay-subtitle').innerHTML = sub.subtitle;
+      document.getElementById('pitfall-note').innerHTML = sub.pitfall;
+
+      const eqBox = document.getElementById('concept-equations');
+      eqBox.innerHTML = sub.equations
+        .map((eq) => `<div class="py-0.5 border-b border-slate-200/80 last:border-none">${eq}</div>`)
+        .join('');
+
+      document.getElementById('concept-title').textContent = sub.conceptTitle;
+      const conceptBody = document.getElementById('concept-body');
+      conceptBody.innerHTML = sub.conceptParagraphs.map((txt) => `<p>${txt}</p>`).join('');
+
+      const readoutBox = document.getElementById('realtime-readout');
+      let rows = [];
+
+      if (sub.id === 'sub24_1') {
+        const rad = (p.theta * Math.PI) / 180;
+        const flux = p.E * p.area * Math.cos(rad);
+        rows = [
+          ['Medan Listrik ($E$)', `${p.E.toFixed(0)} N/C`, 'text-orange-600 font-bold'],
+          ['Luas Permukaan ($A$)', `${p.area.toFixed(1)} m²`, 'text-slate-800 font-bold'],
+          ['Sudut Orientasi ($\\theta$)', `${p.theta}° ($\\cos\\theta = ${Math.cos(rad).toFixed(3)}$)`, 'text-sky-700 font-bold'],
+          ['Fluks Listrik ($\\Phi_E$)', `${flux.toFixed(1)} N·m²/C`, 'text-emerald-600 font-extrabold']
+        ];
+      }
+
+      else if (sub.id === 'sub24_2') {
+        const qC = p.qInside * 1e-9;
+        const netFlux = qC / EPS0;
+        rows = [
+          ['Bentuk Permukaan', p.shape === 'cube' ? 'Kubus Tertutup' : 'Bola Tertutup', 'text-slate-800 font-bold'],
+          ['Muatan Dalam ($q_{\\text{in}}$)', `${p.qInside.toFixed(1)} nC`, p.qInside >= 0 ? 'text-rose-600 font-bold' : 'text-blue-600 font-bold'],
+          ['Medan Luar ($E_{\\text{ext}}$)', `${p.E_ext.toFixed(0)} N/C (Fluks luar = 0)`, 'text-orange-600 font-bold'],
+          ['Fluks Netto ($\\Phi_E$)', `${netFlux.toFixed(1)} N·m²/C`, 'text-emerald-600 font-extrabold']
+        ];
+      }
+
+      else if (sub.id === 'sub24_3') {
+        const r = p.gaussR;
+        if (p.geometry === 'sphere') {
+          const a = 1.4;
+          const Q = p.density * 1e-6;
+          const E_val = r < a ? (KE * Math.abs(Q) * r) / Math.pow(a, 3) : (KE * Math.abs(Q)) / (r * r);
+          const qIn = r < a ? p.density * Math.pow(r / a, 3) : p.density;
+          rows = [
+            ['Wilayah Pengamatan', r < a ? 'Dalam Bola ($r < a$)' : 'Luar Bola ($r \\ge a$)', 'text-sky-700 font-bold'],
+            ['Muatan Terlingkupi ($q_{\\text{in}}$)', `${qIn.toFixed(2)} μC`, 'text-rose-600 font-bold'],
+            ['Kuat Medan Listrik ($E$)', `${(E_val / 1e3).toFixed(2)} kN/C`, 'text-orange-600 font-extrabold']
+          ];
+        } else if (p.geometry === 'cylinder') {
+          const E_val = (2 * KE * Math.abs(p.density * 1e-6)) / r;
+          rows = [
+            ['Simetri Distribusi', 'Kawat Lurus Tak Hingga', 'text-sky-700 font-bold'],
+            ['Radius Gauss ($r$)', `${r.toFixed(1)} m`, 'text-slate-800 font-bold'],
+            ['Medan Listrik ($E$)', `${(E_val / 1e3).toFixed(2)} kN/C`, 'text-orange-600 font-extrabold']
+          ];
+        } else {
+          const E_val = Math.abs(p.density * 1e-6) / (2 * EPS0);
+          rows = [
+            ['Simetri Distribusi', 'Bidang Luas Tak Hingga', 'text-sky-700 font-bold'],
+            ['Jarak dari Bidang ($x$)', `${r.toFixed(1)} m (Seragam)`, 'text-slate-800 font-bold'],
+            ['Medan Listrik ($E$)', `${(E_val / 1e5).toFixed(2)} × 10⁵ N/C`, 'text-orange-600 font-extrabold']
+          ];
+        }
+      }
+
+      else if (sub.id === 'sub24_4') {
+        const a = 1.0, b = 1.8, c = 2.4;
+        const r = p.probeR;
+        const qInnerSurf = -p.innerQ;
+        const qOuterSurf = p.shellNetQ - qInnerSurf;
+        let regionName = '', qEnclosed = 0, E_kNC = 0;
+
+        if (r < a) {
+          regionName = 'Dalam Bola Isolator ($r < a$)';
+          qEnclosed = p.innerQ * Math.pow(r / a, 3);
+          E_kNC = (KE * qEnclosed * 1e-6) / Math.pow(r * 0.01, 2) / 1e3;
+        } else if (r < b) {
+          regionName = 'Rongga Udara ($a < r < b$)';
+          qEnclosed = p.innerQ;
+          E_kNC = (KE * qEnclosed * 1e-6) / Math.pow(r * 0.01, 2) / 1e3;
+        } else if (r <= c) {
+          regionName = 'Dinding Konduktor ($b \\le r \\le c$)';
+          qEnclosed = 0;
+          E_kNC = 0;
+        } else {
+          regionName = 'Luar Kulit Konduktor ($r > c$)';
+          qEnclosed = p.innerQ + p.shellNetQ;
+          E_kNC = (KE * Math.abs(qEnclosed) * 1e-6) / Math.pow(r * 0.01, 2) / 1e3;
+        }
+
+        rows = [
+          ['Wilayah Gauss', regionName, 'text-sky-700 font-bold'],
+          ['Muatan Permukaan Dalam', `${qInnerSurf.toFixed(1)} μC`, 'text-blue-600 font-bold'],
+          ['Muatan Permukaan Luar', `${qOuterSurf.toFixed(1)} μC`, 'text-rose-600 font-bold'],
+          ['Medan Listrik ($E$)', `${E_kNC.toFixed(2)} kN/C`, E_kNC === 0 ? 'text-emerald-600 font-extrabold' : 'text-orange-600 font-extrabold']
+        ];
+      }
+
+      else if (sub.id === 'sub26_1') {
+        let C_pF = 0;
+        if (p.capGeo === 'parallel') {
+          C_pF = ((EPS0 * (p.areaOrLen * 1e-4)) / (p.sepOrOuter * 1e-3)) * 1e12;
+        } else if (p.capGeo === 'cylindrical') {
+          C_pF = ((p.areaOrLen * 1e-2) / (2 * KE * Math.log((p.sepOrOuter * 1e-2) / 0.008))) * 1e12;
+        } else {
+          const a_m = p.areaOrLen * 0.003;
+          const b_m = p.sepOrOuter * 1e-2;
+          C_pF = ((a_m * b_m) / (KE * (b_m - a_m))) * 1e12;
+        }
+        const Q_pC = C_pF * p.voltage;
+        rows = [
+          ['Kapasitansi ($C$)', `${C_pF.toFixed(2)} pF`, 'text-teal-700 font-extrabold'],
+          ['Beda Potensial ($\\Delta V$)', `${p.voltage.toFixed(1)} V`, 'text-emerald-600 font-bold'],
+          ['Muatan Tersimpan ($Q$)', `${Q_pC.toFixed(2)} pC`, 'text-rose-600 font-bold']
+        ];
+      }
+
+      else if (sub.id === 'sub26_2') {
+        const V = p.vSource;
+        if (p.topology === 'parallel') {
+          const Ceq = p.c1 + p.c2;
+          rows = [
+            ['Kapasitansi Ekuivalen ($C_{\\text{eq}}$)', `${Ceq.toFixed(2)} μF`, 'text-teal-700 font-extrabold'],
+            ['Tegangan Tiap Kapasitor', `$\\Delta V_1 = \\Delta V_2 = ${V.toFixed(1)}$ V`, 'text-emerald-600 font-bold'],
+            ['Muatan $Q_1$ & $Q_2$', `${(p.c1 * V).toFixed(1)} μC & ${(p.c2 * V).toFixed(1)} μC`, 'text-rose-600 font-bold']
+          ];
+        } else {
+          const Ceq = (p.c1 * p.c2) / (p.c1 + p.c2);
+          const Q = Ceq * V;
+          rows = [
+            ['Kapasitansi Ekuivalen ($C_{\\text{eq}}$)', `${Ceq.toFixed(2)} μF`, 'text-teal-700 font-extrabold'],
+            ['Muatan Tiap Kapasitor', `$Q_1 = Q_2 = ${Q.toFixed(1)}$ μC`, 'text-rose-600 font-bold'],
+            ['Tegangan ($\\Delta V_1$ | $\\Delta V_2$)', `${(Q / p.c1).toFixed(2)} V | ${(Q / p.c2).toFixed(2)} V`, 'text-emerald-600 font-bold']
+          ];
+        }
+      }
+
+      else if (sub.id === 'sub26_3') {
+        const A_m2 = p.area * 1e-4;
+        const d_m = p.dist * 1e-3;
+        const C_pF = ((EPS0 * A_m2) / d_m) * 1e12;
+        const E_kVm = (p.voltage / d_m) / 1e3;
+        const U_nJ = 0.5 * C_pF * p.voltage * p.voltage * 1e-3;
+        const uE_mJm3 = 0.5 * EPS0 * Math.pow(p.voltage / d_m, 2) * 1e3;
+        rows = [
+          ['Medan Listrik ($E = \\Delta V / d$)', `${E_kVm.toFixed(2)} kV/m`, 'text-orange-600 font-bold'],
+          ['Energi Tersimpan ($U_E$)', `${U_nJ.toFixed(3)} nJ`, 'text-teal-700 font-extrabold'],
+          ['Rapat Energi ($u_E$)', `${uE_mJm3.toFixed(3)} mJ/m³`, 'text-sky-700 font-bold']
+        ];
+      }
+
+      else if (sub.id === 'sub26_4') {
+        const C0 = 10.0, V0 = 12.0, Q0 = C0 * V0;
+        const factor = 1 - p.insertion + p.insertion * p.kappa;
+        const C_now = C0 * factor;
+        const V_now = p.batteryConnected ? V0 : V0 / factor;
+        const Q_now = p.batteryConnected ? Q0 * factor : Q0;
+        rows = [
+          ['Kapasitansi ($C$)', `${C_now.toFixed(2)} pF (${factor.toFixed(2)}× $C_0$)`, 'text-teal-700 font-extrabold'],
+          ['Beda Potensial ($\\Delta V$)', `${V_now.toFixed(2)} V`, 'text-emerald-600 font-bold'],
+          ['Muatan Pelat ($Q$)', `${Q_now.toFixed(1)} pC`, 'text-rose-600 font-bold'],
+          ['Medan Netto ($E / E_0$)', `${(1 / factor).toFixed(2)} × $E_0$`, 'text-orange-600 font-bold']
+        ];
+      }
+
+      else if (sub.id === 'sub30_1') {
+        const I = p.current;
+        if (p.conductorType === 'wire') {
+          const B_uT = ((MU0 * I) / (2 * Math.PI * (p.distanceOrX * 0.01))) * 1e6;
+          rows = [
+            ['Konfigurasi', 'Kawat Lurus Panjang', 'text-violet-700 font-bold'],
+            ['Jarak Radial ($a$)', `${p.distanceOrX.toFixed(1)} cm`, 'text-slate-800 font-bold'],
+            ['Medan Magnet ($B$)', `${B_uT.toFixed(2)} μT`, 'text-emerald-600 font-extrabold']
+          ];
+        } else {
+          const a_m = 0.015, x_m = p.distanceOrX * 0.01;
+          const B_uT = ((MU0 * I * a_m * a_m) / (2 * Math.pow(a_m * a_m + x_m * x_m, 1.5))) * 1e6;
+          rows = [
+            ['Konfigurasi', 'Loop Melingkar ($a = 1,5$ cm)', 'text-violet-700 font-bold'],
+            ['Jarak Sumbu ($x$)', `${p.distanceOrX.toFixed(1)} cm`, 'text-slate-800 font-bold'],
+            ['Medan Aksial ($B_x$)', `${B_uT.toFixed(2)} μT`, 'text-emerald-600 font-extrabold']
+          ];
+        }
+      }
+
+      else if (sub.id === 'sub30_2') {
+        const a_m = p.wireSep * 0.01;
+        const B2_uT = ((MU0 * p.i2) / (2 * Math.PI * a_m)) * 1e6;
+        const F_per_l = ((MU0 * p.i1 * p.i2) / (2 * Math.PI * a_m)) * 1e6;
+        rows = [
+          ['Sifat Gaya', p.sameDirection ? 'TARIK-MENARIK (Searah)' : 'TOLAK-MENOLAK (Berlawanan)', p.sameDirection ? 'text-emerald-600 font-extrabold' : 'text-rose-600 font-extrabold'],
+          ['Medan $B_2$ di Kawat 1', `${B2_uT.toFixed(2)} μT`, 'text-violet-700 font-bold'],
+          ['Gaya per Panjang ($F_B/\\ell$)', `${F_per_l.toFixed(2)} μN/m`, 'text-orange-600 font-extrabold']
+        ];
+      }
+
+      else if (sub.id === 'sub30_3') {
+        const len_m = 0.12; // 12 cm
+        const n = p.turnsN / len_m;
+        const B_mT = MU0 * n * p.current * 1e3;
+        rows = [
+          ['Bentuk Kumparan', p.coilType === 'solenoid' ? 'Solenoida Ideal' : 'Toroida Melingkar', 'text-violet-700 font-bold'],
+          ['Kerapatan Lilitan ($n$)', `${n.toFixed(1)} lilitan/m`, 'text-slate-800 font-bold'],
+          ['Medan Magnet Dalam ($B$)', `${B_mT.toFixed(2)} mT`, 'text-emerald-600 font-extrabold']
+        ];
+      }
+
+      else if (sub.id === 'sub30_4') {
+        const km = p.materialType === 'ferro' ? 450 : p.materialType === 'para' ? 1.0003 : 0.9999;
+        const B_total = km * p.extB;
+        rows = [
+          ['Jenis Bahan', p.materialType === 'ferro' ? 'Feromagnetik ($\\kappa_m \\gg 1$)' : p.materialType === 'para' ? 'Paramagnetik ($\\kappa_m > 1$)' : 'Diamagnetik ($\\kappa_m < 1$)', 'text-violet-700 font-bold'],
+          ['Fluks Permukaan Tertutup', '$\\Phi_{B,\\text{tertutup}} = 0$ Wb', 'text-emerald-600 font-bold'],
+          ['Medan Magnet Total ($B$)', `${B_total.toFixed(2)} mT`, 'text-orange-600 font-extrabold']
+        ];
+      }
+
+      readoutBox.innerHTML = rows
+        .map(
+          ([k, v, cls]) => `
+          <div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 last:border-none">
+            <span class="text-slate-600 font-sans font-bold">${k}</span>
+            <span class="${cls} text-right">${v}</span>
+          </div>`
+        )
+        .join('');
+
+      const footerEl = document.querySelector('footer');
+      const canvasTitleEl = document.getElementById('canvas-title-badge');
+      typesetMath([readoutBox, eqBox, conceptBody, canvasTitleEl, footerEl]);
+    }
+
+    /**
+     * =========================================================================
+     * INISIALISASI THREE.JS DENGAN STUDIO TERANG LEMBUT & PENCAHAYAAN REALISTIS
+     * =========================================================================
+     */
+    function initThreeJS() {
+      const container = document.getElementById('three-container');
+      scene = new THREE.Scene();
+
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 480;
+
+      camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      camera.position.set(4.8, 3.6, 5.8);
+
+      // Alpha true agar gradasi latar belakang studio terang terlihat indah
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      if (typeof THREE.OrbitControls === 'function') {
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.minDistance = 2.2;
+        controls.maxDistance = 16;
+
+        // Sinkronisasi status kursor menggenggam saat interaksi kamera 3D berlangsung
+        controls.addEventListener('start', () => container.classList.add('is-grabbing'));
+        controls.addEventListener('end', () => container.classList.remove('is-grabbing'));
+      }
+
+      container.addEventListener('pointerdown', () => container.classList.add('is-grabbing'));
+      window.addEventListener('pointerup', () => container.classList.remove('is-grabbing'));
+
+      // Pencahayaan 3D Studio Terang Realistis
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+      scene.add(ambientLight);
+
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.85);
+      dirLight1.position.set(6, 10, 7);
+      dirLight1.castShadow = true;
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0xe0f2fe, 0.45);
+      dirLight2.position.set(-6, 4, -5);
+      scene.add(dirLight2);
+
+      const pointLight = new THREE.PointLight(0xfef3c7, 0.45, 22);
+      pointLight.position.set(0, 5, 2);
+      scene.add(pointLight);
+
+      // Grid lantai halus untuk latar terang
+      const gridHelper = new THREE.GridHelper(12, 24, 0xcbd5e1, 0xe2e8f0);
+      gridHelper.position.y = -2.4;
+      scene.add(gridHelper);
+
+      simGroup = new THREE.Group();
+      scene.add(simGroup);
+
+      window.addEventListener('resize', onWindowResize);
+      new ResizeObserver(() => onWindowResize()).observe(container);
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('three-container');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function resetCameraView() {
+      if (!camera) return;
+      camera.position.set(4.8, 3.6, 5.8);
+      if (controls) {
+        controls.target.set(0, 0, 0);
+        controls.update();
+      }
+    }
+
+    /**
+     * Helper Pembuat Panah Vektor 3D Cerah & Tajam
+     */
+    function createVectorArrow(origin, dir, length, colorHex, radius = 0.032) {
+      const group = new THREE.Group();
+      const normDir = dir.clone().normalize();
+      const headLen = Math.min(0.24, length * 0.35);
+      const shaftLen = Math.max(0.05, length - headLen);
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        roughness: 0.3,
+        metalness: 0.15
+      });
+
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, shaftLen, 12), mat);
+      shaft.position.y = shaftLen / 2;
+      group.add(shaft);
+
+      const head = new THREE.Mesh(new THREE.ConeGeometry(radius * 2.5, headLen, 14), mat);
+      head.position.y = shaftLen + headLen / 2;
+      group.add(head);
+
+      group.position.copy(origin);
+      group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normDir);
+      return group;
+    }
+
+    function addFlowParticlesAlongLine(parent, startVec, endVec, colorHex, count = 2, speed = 0.55) {
+      const geo = new THREE.SphereGeometry(0.055, 10, 10);
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(geo, mat);
+        parent.add(mesh);
+        animatedItems.push({
+          type: 'lineFlow',
+          mesh,
+          start: startVec.clone(),
+          end: endVec.clone(),
+          phase: i / count,
+          speed
+        });
+      }
+    }
+
+    function clearSimGroup() {
+      while (simGroup.children.length > 0) {
+        const obj = simGroup.children[0];
+        obj.traverse((child) => {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            if (Array.isArray(child.material)) {
+              child.material.forEach((m) => m.dispose());
+            } else {
+              child.material.dispose();
+            }
+          }
+        });
+        simGroup.remove(obj);
+      }
+      animatedItems = [];
+      trackedLabels = [];
+    }
+
+    /**
+     * Bangun Ulang Adegan 3D Sesuai Submodul Aktif
+     */
+    function rebuild3DScene() {
+      clearSimGroup();
+      const sub = getActiveSubmodule();
+      const p = state.params;
+
+      if (sub.id === 'sub24_1') buildScene_24_1(p);
+      else if (sub.id === 'sub24_2') buildScene_24_2(p);
+      else if (sub.id === 'sub24_3') buildScene_24_3(p);
+      else if (sub.id === 'sub24_4') buildScene_24_4(p);
+      else if (sub.id === 'sub26_1') buildScene_26_1(p);
+      else if (sub.id === 'sub26_2') buildScene_26_2(p);
+      else if (sub.id === 'sub26_3') buildScene_26_3(p);
+      else if (sub.id === 'sub26_4') buildScene_26_4(p);
+      else if (sub.id === 'sub30_1') buildScene_30_1(p);
+      else if (sub.id === 'sub30_2') buildScene_30_2(p);
+      else if (sub.id === 'sub30_3') buildScene_30_3(p);
+      else if (sub.id === 'sub30_4') buildScene_30_4(p);
+    }
+
+    // Fluks Listrik
+    function buildScene_24_1(p) {
+      const lineDensity = Math.max(3, Math.round(p.E / 220) + 1);
+      const span = 2.4;
+
+      if (state.showFieldLines) {
+        for (let iy = 0; iy < lineDensity; iy++) {
+          for (let iz = 0; iz < lineDensity; iz++) {
+            const y = -span / 2 + (iy / (lineDensity - 1)) * span;
+            const z = -span / 2 + (iz / (lineDensity - 1)) * span;
+            const s = new THREE.Vector3(-3.0, y, z);
+            const e = new THREE.Vector3(3.0, y, z);
+            simGroup.add(createVectorArrow(s, new THREE.Vector3(1, 0, 0), 6.0, 0xf97316, 0.02));
+            addFlowParticlesAlongLine(simGroup, s, e, 0xea580c, 2, 0.35 + p.E / 1500);
+          }
+        }
+      }
+
+      const side = Math.sqrt(p.area) * 1.35;
+      const rad = (p.theta * Math.PI) / 180;
+      const pivot = new THREE.Group();
+      pivot.rotation.y = -rad;
+
+      if (state.showGaussSurface) {
+        const geo = new THREE.BoxGeometry(0.07, side, side);
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: 0x0ea5e9,
+          transparent: true,
+          opacity: 0.42,
+          roughness: 0.2
+        });
+        pivot.add(new THREE.Mesh(geo, mat));
+        pivot.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x0284c7 })));
+      }
+
+      if (state.showNormalVectors) {
+        pivot.add(createVectorArrow(new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0), 1.65, 0x10b981, 0.04));
+      }
+
+      simGroup.add(pivot);
+      const normalWorld = new THREE.Vector3(Math.cos(rad), 0, Math.sin(rad)).multiplyScalar(1.65);
+
+      trackedLabels.push(
+        { text: 'Medan Listrik Seragam E', pos: new THREE.Vector3(-2.3, 1.35, 0), color: '#ea580c' },
+        { text: `Bidang Luas A = ${p.area.toFixed(1)} m²`, pos: new THREE.Vector3(0, side / 2 + 0.15, 0), color: '#0284c7' },
+        { text: `Vektor Normal dA (θ = ${p.theta}°)`, pos: normalWorld, color: '#059669' }
+      );
+    }
+
+    // Hukum Gauss & Permukaan Tertutup
+    function buildScene_24_2(p) {
+      if (state.showFieldLines && p.E_ext > 0) {
+        const span = 2.2;
+        for (let iy = -1; iy <= 1; iy++) {
+          for (let iz = -1; iz <= 1; iz++) {
+            const s = new THREE.Vector3(-3.0, iy * (span / 2), iz * (span / 2));
+            const e = new THREE.Vector3(3.0, iy * (span / 2), iz * (span / 2));
+            simGroup.add(createVectorArrow(s, new THREE.Vector3(1, 0, 0), 6.0, 0xf97316, 0.018));
+          }
+        }
+      }
+
+      if (state.showGaussSurface) {
+        if (p.shape === 'cube') {
+          const boxGeo = new THREE.BoxGeometry(2.1, 2.1, 2.1);
+          simGroup.add(new THREE.Mesh(boxGeo, new THREE.MeshPhysicalMaterial({
+            color: 0x06b6d4,
+            transparent: true,
+            opacity: 0.25,
+            depthWrite: false
+          })));
+          simGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), new THREE.LineBasicMaterial({ color: 0x0891b2 })));
+        } else {
+          const sphGeo = new THREE.SphereGeometry(1.35, 32, 32);
+          simGroup.add(new THREE.Mesh(sphGeo, new THREE.MeshPhysicalMaterial({
+            color: 0x06b6d4,
+            transparent: true,
+            opacity: 0.25,
+            depthWrite: false
+          })));
+          simGroup.add(new THREE.Mesh(sphGeo, new THREE.MeshBasicMaterial({ color: 0x0891b2, wireframe: true, transparent: true, opacity: 0.28 })));
+        }
+      }
+
+      if (Math.abs(p.qInside) > 0.1) {
+        const isPos = p.qInside > 0;
+        const cColor = isPos ? 0xf43f5e : 0x2563eb;
+        simGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 24), new THREE.MeshStandardMaterial({ color: cColor })));
+
+        if (state.showFieldLines) {
+          const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+          dirs.forEach(([dx, dy, dz]) => {
+            const u = new THREE.Vector3(dx, dy, dz);
+            const s = isPos ? u.clone().multiplyScalar(0.32) : u.clone().multiplyScalar(2.2);
+            const dir = isPos ? u : u.clone().negate();
+            simGroup.add(createVectorArrow(s, dir, 1.88, 0xe11d48, 0.024));
+          });
+        }
+      }
+
+      if (state.showNormalVectors) {
+        simGroup.add(createVectorArrow(new THREE.Vector3(1.15, 0, 0), new THREE.Vector3(1, 0, 0), 0.9, 0x10b981, 0.032));
+        simGroup.add(createVectorArrow(new THREE.Vector3(-1.15, 0, 0), new THREE.Vector3(-1, 0, 0), 0.9, 0x10b981, 0.032));
+        simGroup.add(createVectorArrow(new THREE.Vector3(0, 1.15, 0), new THREE.Vector3(0, 1, 0), 0.9, 0x10b981, 0.032));
+      }
+
+      trackedLabels.push(
+        { text: 'Permukaan Gaussian Tertutup', pos: new THREE.Vector3(0, -1.25, 0), color: '#0891b2' },
+        { text: `Muatan Dalam q_in = ${p.qInside.toFixed(1)} nC`, pos: new THREE.Vector3(0, 0.32, 0), color: p.qInside >= 0 ? '#e11d48' : '#2563eb' },
+        { text: 'Vektor Normal Keluar dA', pos: new THREE.Vector3(1.9, 0.2, 0), color: '#059669' }
+      );
+    }
+
+    // Distribusi Muatan Simetris
+    function buildScene_24_3(p) {
+      const isPos = p.density >= 0;
+      const chargeColor = isPos ? 0xf43f5e : 0x2563eb;
+      const mag = Math.abs(p.density);
+
+      if (p.geometry === 'sphere') {
+        const a = 1.4;
+        simGroup.add(new THREE.Mesh(
+          new THREE.SphereGeometry(a, 36, 36),
+          new THREE.MeshPhysicalMaterial({ color: chargeColor, transparent: true, opacity: 0.45, roughness: 0.3 })
+        ));
+
+        if (state.showGaussSurface) {
+          simGroup.add(new THREE.Mesh(
+            new THREE.SphereGeometry(p.gaussR, 30, 30),
+            new THREE.MeshBasicMaterial({ color: 0x0284c7, wireframe: true, transparent: true, opacity: 0.38 })
+          ));
+        }
+
+        if (state.showFieldLines && mag > 0.1) {
+          const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [1, 1, 0], [-1, 1, 0], [1, -1, 0], [-1, -1, 0]];
+          dirs.forEach(([dx, dy, dz]) => {
+            const v = new THREE.Vector3(dx, dy, dz).normalize();
+            const s = isPos ? v.clone().multiplyScalar(0.2) : v.clone().multiplyScalar(2.8);
+            const e = isPos ? v.clone().multiplyScalar(2.8) : v.clone().multiplyScalar(0.2);
+            simGroup.add(createVectorArrow(s, e.clone().sub(s).normalize(), 2.6, 0xf97316, 0.022));
+            addFlowParticlesAlongLine(simGroup, s, e, 0xea580c, 2, 0.3 + mag * 0.05);
+          });
+        }
+
+        if (state.showNormalVectors) {
+          simGroup.add(createVectorArrow(new THREE.Vector3(p.gaussR, 0, 0), new THREE.Vector3(1, 0, 0), 0.9, 0x10b981, 0.036));
+        }
+
+        trackedLabels.push(
+          { text: `Bola Isolator (a = 1,4 m)`, pos: new THREE.Vector3(0, a + 0.15, 0), color: isPos ? '#e11d48' : '#2563eb' },
+          { text: `Bola Gaussian (r = ${p.gaussR.toFixed(1)} m)`, pos: new THREE.Vector3(p.gaussR * 0.7, -p.gaussR * 0.7, 0), color: '#0284c7' },
+          { text: 'Normal dA', pos: new THREE.Vector3(p.gaussR + 0.9, 0, 0), color: '#059669' }
+        );
+      } else if (p.geometry === 'cylinder') {
+        simGroup.add(new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.14, 5.2, 20),
+          new THREE.MeshStandardMaterial({ color: chargeColor, metalness: 0.4, roughness: 0.3 })
+        ));
+
+        if (state.showGaussSurface) {
+          const cylGeo = new THREE.CylinderGeometry(p.gaussR, p.gaussR, 2.7, 32, 1, true);
+          simGroup.add(new THREE.Mesh(cylGeo, new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })));
+          simGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(p.gaussR, p.gaussR, 2.7, 24)), new THREE.LineBasicMaterial({ color: 0x0284c7 })));
+        }
+
+        if (state.showFieldLines && mag > 0.1) {
+          [-1.0, 0, 1.0].forEach((y) => {
+            for (let i = 0; i < 8; i++) {
+              const ang = (i / 8) * Math.PI * 2;
+              const u = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang));
+              const s = isPos ? u.clone().multiplyScalar(0.18).setY(y) : u.clone().multiplyScalar(2.6).setY(y);
+              const e = isPos ? u.clone().multiplyScalar(2.6).setY(y) : u.clone().multiplyScalar(0.18).setY(y);
+              simGroup.add(createVectorArrow(s, e.clone().sub(s).normalize(), 2.42, 0xf97316, 0.02));
+            }
+          });
+        }
+
+        if (state.showNormalVectors) {
+          simGroup.add(createVectorArrow(new THREE.Vector3(p.gaussR, 0, 0), new THREE.Vector3(1, 0, 0), 0.9, 0x10b981, 0.036));
+        }
+
+        trackedLabels.push(
+          { text: 'Kawat Bermuatan Linear (λ)', pos: new THREE.Vector3(0, 2.55, 0), color: isPos ? '#e11d48' : '#2563eb' },
+          { text: `Silinder Gaussian (r = ${p.gaussR.toFixed(1)} m)`, pos: new THREE.Vector3(p.gaussR, -1.35, 0), color: '#0284c7' }
+        );
+      } else {
+        simGroup.add(new THREE.Mesh(
+          new THREE.BoxGeometry(0.14, 4.0, 4.0),
+          new THREE.MeshPhysicalMaterial({ color: chargeColor, transparent: true, opacity: 0.6 })
+        ));
+
+        if (state.showGaussSurface) {
+          const pillGeo = new THREE.CylinderGeometry(0.65, 0.65, p.gaussR * 2, 28).rotateZ(Math.PI / 2);
+          simGroup.add(new THREE.Mesh(pillGeo, new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.25, depthWrite: false })));
+          simGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(pillGeo), new THREE.LineBasicMaterial({ color: 0x0284c7 })));
+        }
+
+        if (state.showFieldLines && mag > 0.1) {
+          [-1.2, 0, 1.2].forEach((y) => {
+            [-1.2, 0, 1.2].forEach((z) => {
+              const sR = isPos ? new THREE.Vector3(0.1, y, z) : new THREE.Vector3(2.7, y, z);
+              const eR = isPos ? new THREE.Vector3(2.7, y, z) : new THREE.Vector3(0.1, y, z);
+              simGroup.add(createVectorArrow(sR, eR.clone().sub(sR).normalize(), 2.6, 0xf97316, 0.02));
+              const sL = isPos ? new THREE.Vector3(-0.1, y, z) : new THREE.Vector3(-2.7, y, z);
+              const eL = isPos ? new THREE.Vector3(-2.7, y, z) : new THREE.Vector3(-0.1, y, z);
+              simGroup.add(createVectorArrow(sL, eL.clone().sub(sL).normalize(), 2.6, 0xf97316, 0.02));
+            });
+          });
+        }
+
+        trackedLabels.push(
+          { text: 'Bidang Bermuatan Luas (σ)', pos: new THREE.Vector3(0, 2.1, 0), color: isPos ? '#e11d48' : '#2563eb' },
+          { text: 'Silinder Gaussian (Φ = 2EA)', pos: new THREE.Vector3(0, 0.85, 0), color: '#0284c7' }
+        );
+      }
+    }
+
+    // Konduktor dalam Kesetimbangan Elektrostatik
+    function buildScene_24_4(p) {
+      const a = 0.95, b = 1.75, c = 2.35;
+      simGroup.add(new THREE.Mesh(
+        new THREE.SphereGeometry(a, 32, 32),
+        new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.78 })
+      ));
+
+      simGroup.add(new THREE.Mesh(
+        new THREE.SphereGeometry(c, 36, 36, 0, Math.PI * 1.45),
+        new THREE.MeshPhysicalMaterial({ color: 0x64748b, metalness: 0.55, roughness: 0.25, transparent: true, opacity: 0.34, side: THREE.DoubleSide })
+      ));
+
+      simGroup.add(new THREE.Mesh(
+        new THREE.SphereGeometry(b, 36, 36, 0, Math.PI * 1.45),
+        new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+      ));
+
+      const rScaled = (p.probeR / 3.2) * 2.85;
+      if (state.showGaussSurface) {
+        simGroup.add(new THREE.Mesh(
+          new THREE.SphereGeometry(rScaled, 28, 28),
+          new THREE.MeshBasicMaterial({ color: 0x0284c7, wireframe: true, transparent: true, opacity: 0.45 })
+        ));
+      }
+
+      if (state.showFieldLines) {
+        const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [1, 1, 0], [-1, -1, 0]];
+        const qTotal = p.innerQ + p.shellNetQ;
+        dirs.forEach(([dx, dy, dz]) => {
+          const u = new THREE.Vector3(dx, dy, dz).normalize();
+          simGroup.add(createVectorArrow(u.clone().multiplyScalar(0.25), u, b - 0.29, 0xf97316, 0.02));
+          if (Math.abs(qTotal) > 0.1) {
+            const outDir = qTotal > 0 ? u.clone() : u.clone().negate();
+            const s4 = qTotal > 0 ? u.clone().multiplyScalar(c + 0.05) : u.clone().multiplyScalar(3.3);
+            simGroup.add(createVectorArrow(s4, outDir, 0.9, 0xf97316, 0.022));
+          }
+        });
+      }
+
+      const qInnerSurf = -p.innerQ;
+      const qOuterSurf = p.shellNetQ - qInnerSurf;
+      trackedLabels.push(
+        { text: `Bola Dalam (+${p.innerQ.toFixed(1)} μC)`, pos: new THREE.Vector3(0, 0.4, 0), color: '#e11d48' },
+        { text: `Permukaan Dalam (${qInnerSurf.toFixed(1)} μC)`, pos: new THREE.Vector3(b, 0.2, 0), color: '#0284c7' },
+        { text: 'Dinding Konduktor: E = 0', pos: new THREE.Vector3(0, (b + c) / 2, 0), color: '#059669' },
+        { text: `Permukaan Luar (${qOuterSurf.toFixed(1)} μC)`, pos: new THREE.Vector3(-c, -0.3, 0), color: '#d97706' }
+      );
+    }
+
+    // 26.1 - 26.2 Geometri Kapasitor (Pelat Sejajar, Silinder, Bola Konsentris)
+    function buildScene_26_1(p) {
+      if (p.capGeo === 'parallel') {
+        const size = 1.4 + (p.areaOrLen / 6.0) * 1.4;
+        const sep = 0.65 + (p.sepOrOuter / 3.0) * 1.6;
+
+        const topPlate = new THREE.Mesh(
+          new THREE.BoxGeometry(size, 0.15, size),
+          new THREE.MeshStandardMaterial({ color: 0xf43f5e, metalness: 0.35, roughness: 0.25 })
+        );
+        topPlate.position.y = sep / 2;
+
+        const botPlate = new THREE.Mesh(
+          new THREE.BoxGeometry(size, 0.15, size),
+          new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.35, roughness: 0.25 })
+        );
+        botPlate.position.y = -sep / 2;
+        simGroup.add(topPlate, botPlate);
+
+        if (state.showFieldLines) {
+          const span = size * 0.66;
+          for (let ix = -1; ix <= 1; ix++) {
+            for (let iz = -1; iz <= 1; iz++) {
+              const s = new THREE.Vector3(ix * (span / 2), sep / 2 - 0.08, iz * (span / 2));
+              simGroup.add(createVectorArrow(s, new THREE.Vector3(0, -1, 0), sep - 0.16, 0xf97316, 0.022));
+            }
+          }
+        }
+
+        trackedLabels.push(
+          { text: `Pelat Atas (+Q) | A = ${p.areaOrLen.toFixed(1)} cm²`, pos: new THREE.Vector3(size / 2, sep / 2 + 0.12, 0), color: '#e11d48' },
+          { text: `Jarak Pisah d = ${p.sepOrOuter.toFixed(1)} mm`, pos: new THREE.Vector3(-size / 2 - 0.15, 0, 0), color: '#0d9488' },
+          { text: 'Pelat Bawah (−Q)', pos: new THREE.Vector3(size / 2, -sep / 2 - 0.12, 0), color: '#2563eb' }
+        );
+      } else if (p.capGeo === 'cylindrical') {
+        const len = 1.6 + (p.areaOrLen / 6.0) * 2.2;
+        const innerR = 0.45;
+        const outerR = 0.85 + ((p.sepOrOuter - 1.8) / 2.7) * 0.95;
+
+        const innerCyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(innerR, innerR, len, 28),
+          new THREE.MeshStandardMaterial({ color: 0xf43f5e, metalness: 0.4, roughness: 0.25 })
+        );
+        const outerCyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(outerR, outerR, len, 32, 1, true),
+          new THREE.MeshPhysicalMaterial({ color: 0x2563eb, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })
+        );
+        const outerEdges = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.CylinderGeometry(outerR, outerR, len, 24)),
+          new THREE.LineBasicMaterial({ color: 0x2563eb })
+        );
+        simGroup.add(innerCyl, outerCyl, outerEdges);
+
+        if (state.showFieldLines) {
+          [-len * 0.28, 0, len * 0.28].forEach((y) => {
+            for (let i = 0; i < 6; i++) {
+              const ang = (i / 6) * Math.PI * 2;
+              const u = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang));
+              simGroup.add(createVectorArrow(u.clone().multiplyScalar(innerR).setY(y), u, outerR - innerR, 0xf97316, 0.02));
+            }
+          });
+        }
+
+        trackedLabels.push(
+          { text: 'Konduktor Dalam (+Q, a)', pos: new THREE.Vector3(0, len / 2 + 0.12, 0), color: '#e11d48' },
+          { text: `Silinder Luar (−Q, b = ${p.sepOrOuter.toFixed(1)} cm)`, pos: new THREE.Vector3(outerR, 0, 0), color: '#2563eb' }
+        );
+      } else {
+        const innerR = 0.45 + (p.areaOrLen / 6.0) * 0.45;
+        const outerR = innerR + 0.55 + ((p.sepOrOuter - 1.8) / 2.7) * 0.85;
+
+        const innerSph = new THREE.Mesh(
+          new THREE.SphereGeometry(innerR, 30, 30),
+          new THREE.MeshStandardMaterial({ color: 0xf43f5e, metalness: 0.35, roughness: 0.25 })
+        );
+        const outerSph = new THREE.Mesh(
+          new THREE.SphereGeometry(outerR, 32, 32),
+          new THREE.MeshPhysicalMaterial({ color: 0x2563eb, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+        );
+        const outerWire = new THREE.Mesh(
+          new THREE.SphereGeometry(outerR, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0x2563eb, wireframe: true, transparent: true, opacity: 0.22 })
+        );
+        simGroup.add(innerSph, outerSph, outerWire);
+
+        if (state.showFieldLines) {
+          const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+          dirs.forEach(([dx, dy, dz]) => {
+            const u = new THREE.Vector3(dx, dy, dz);
+            simGroup.add(createVectorArrow(u.clone().multiplyScalar(innerR), u, outerR - innerR, 0xf97316, 0.022));
+          });
+        }
+
+        trackedLabels.push(
+          { text: `Bola Dalam (+Q, a = ${p.areaOrLen.toFixed(1)} cm)`, pos: new THREE.Vector3(0, innerR + 0.1, 0), color: '#e11d48' },
+          { text: `Kulit Bola Luar (−Q, b = ${p.sepOrOuter.toFixed(1)} cm)`, pos: new THREE.Vector3(outerR, -0.15, 0), color: '#2563eb' }
+        );
+      }
+    }
+
+    // 26.3 Rangkaian Kapasitor (Seri & Paralel)
+    function buildScene_26_2(p) {
+      const batX = -2.8;
+      // Badan baterai 3D dengan kutub positif (+ merah) di atas & negatif (- biru) di bawah
+      const batBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 1.2, 0.68),
+        new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.32, metalness: 0.1 })
+      );
+      batBody.position.set(batX, 0, 0);
+      simGroup.add(batBody);
+
+      const batCapTop = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 0.08, 0.7),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+      );
+      batCapTop.position.set(batX, 0.62, 0);
+      simGroup.add(batCapTop);
+
+      const posTerm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.13, 0.13, 0.24, 18),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, metalness: 0.4, roughness: 0.25 })
+      );
+      posTerm.position.set(batX, 0.76, 0);
+      simGroup.add(posTerm);
+
+      const negTerm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.13, 0.13, 0.24, 18),
+        new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.4, roughness: 0.25 })
+      );
+      negTerm.position.set(batX, -0.72, 0);
+      simGroup.add(negTerm);
+
+      // Titik sambungan eksak pada kutub positif dan negatif baterai
+      const posTermVec = new THREE.Vector3(batX, 0.85, 0);
+      const negTermVec = new THREE.Vector3(batX, -0.82, 0);
+
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.28 });
+      const jointGeo = new THREE.SphereGeometry(0.052, 12, 12);
+
+      const addJoint = (pt) => {
+        const j = new THREE.Mesh(jointGeo, wireMat);
+        j.position.copy(pt);
+        simGroup.add(j);
+      };
+
+      const addWire = (p1, p2) => {
+        const dist = p1.distanceTo(p2);
+        if (dist < 0.001) return;
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, dist, 12), wireMat);
+        cyl.position.copy(p1).add(p2).multiplyScalar(0.5);
+        cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize());
+        simGroup.add(cyl);
+        addJoint(p1);
+        addJoint(p2);
+      };
+
+      const scale1 = 0.82 + (p.c1 / 10) * 0.58;
+      const scale2 = 0.82 + (p.c2 / 10) * 0.58;
+      const plateOffset = 0.25;
+      const plateThick = 0.13;
+
+      const buildCapUnit = (x, y, scale) => {
+        const g = new THREE.Group();
+        g.position.set(x, y, 0);
+        const leftPlate = new THREE.Mesh(
+          new THREE.BoxGeometry(plateThick, scale, scale),
+          new THREE.MeshStandardMaterial({ color: 0xf43f5e, metalness: 0.35, roughness: 0.25 })
+        );
+        leftPlate.position.x = -plateOffset;
+        const rightPlate = new THREE.Mesh(
+          new THREE.BoxGeometry(plateThick, scale, scale),
+          new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.35, roughness: 0.25 })
+        );
+        rightPlate.position.x = plateOffset;
+        g.add(leftPlate, rightPlate);
+
+        if (state.showFieldLines) {
+          for (let i = -1; i <= 1; i++) {
+            g.add(createVectorArrow(new THREE.Vector3(-0.18, i * scale * 0.28, 0), new THREE.Vector3(1, 0, 0), 0.36, 0xf97316, 0.016));
+          }
+        }
+        simGroup.add(g);
+
+        return {
+          leftPin: new THREE.Vector3(x - plateOffset - plateThick / 2, y, 0),
+          rightPin: new THREE.Vector3(x + plateOffset + plateThick / 2, y, 0)
+        };
+      };
+
+      if (p.topology === 'parallel') {
+        const cap1 = buildCapUnit(0.6, 1.0, scale1);
+        const cap2 = buildCapUnit(0.6, -1.0, scale2);
+        const leftBusX = -1.2;
+        const rightBusX = 2.4;
+        const bottomReturnY = -1.92;
+
+        // Jalur positif dari baterai ke bus percabangan kiri
+        addWire(posTermVec, new THREE.Vector3(leftBusX, posTermVec.y, 0));
+        addWire(new THREE.Vector3(leftBusX, -1.0, 0), new THREE.Vector3(leftBusX, 1.0, 0));
+        addWire(new THREE.Vector3(leftBusX, 1.0, 0), cap1.leftPin);
+        addWire(new THREE.Vector3(leftBusX, -1.0, 0), cap2.leftPin);
+
+        // Jalur kanan menggabungkan keluaran C1 & C2 menuju kutub negatif baterai tanpa melewati pelat C2
+        addWire(cap1.rightPin, new THREE.Vector3(rightBusX, 1.0, 0));
+        addWire(cap2.rightPin, new THREE.Vector3(rightBusX, -1.0, 0));
+        addWire(new THREE.Vector3(rightBusX, -1.0, 0), new THREE.Vector3(rightBusX, 1.0, 0));
+        addWire(new THREE.Vector3(rightBusX, -1.0, 0), new THREE.Vector3(rightBusX, bottomReturnY, 0));
+        addWire(new THREE.Vector3(rightBusX, bottomReturnY, 0), new THREE.Vector3(batX, bottomReturnY, 0));
+        addWire(new THREE.Vector3(batX, bottomReturnY, 0), negTermVec);
+
+        // Partikel aliran muatan sepanjang jalur paralel
+        addFlowParticlesAlongLine(simGroup, posTermVec, new THREE.Vector3(leftBusX, posTermVec.y, 0), 0x0d9488, 2, 0.5);
+        addFlowParticlesAlongLine(simGroup, new THREE.Vector3(leftBusX, 1.0, 0), cap1.leftPin, 0x0d9488, 2, 0.5);
+        addFlowParticlesAlongLine(simGroup, new THREE.Vector3(leftBusX, -1.0, 0), cap2.leftPin, 0x0d9488, 2, 0.5);
+        addFlowParticlesAlongLine(simGroup, new THREE.Vector3(rightBusX, bottomReturnY, 0), new THREE.Vector3(batX, bottomReturnY, 0), 0x0284c7, 3, 0.45);
+
+        trackedLabels.push(
+          { text: `Baterai (${p.vSource} V)`, pos: new THREE.Vector3(batX, 1.05, 0), color: '#059669' },
+          { text: `C₁ = ${p.c1.toFixed(1)} μF`, pos: new THREE.Vector3(0.6, 1.0 + scale1 / 2 + 0.15, 0), color: '#0d9488' },
+          { text: `C₂ = ${p.c2.toFixed(1)} μF`, pos: new THREE.Vector3(0.6, -1.0 - scale2 / 2 - 0.15, 0), color: '#0284c7' }
+        );
+      } else {
+        const railY = posTermVec.y;
+        const cap1 = buildCapUnit(-0.4, railY, scale1);
+        const cap2 = buildCapUnit(1.6, railY, scale2);
+        const rightCornerX = 2.8;
+
+        // Jalur seri tertutup rapat dari kutub (+) baterai -> C1 -> C2 -> kutub (-) baterai
+        addWire(posTermVec, cap1.leftPin);
+        addWire(cap1.rightPin, cap2.leftPin);
+        addWire(cap2.rightPin, new THREE.Vector3(rightCornerX, railY, 0));
+        addWire(new THREE.Vector3(rightCornerX, railY, 0), new THREE.Vector3(rightCornerX, negTermVec.y, 0));
+        addWire(new THREE.Vector3(rightCornerX, negTermVec.y, 0), negTermVec);
+
+        // Partikel aliran muatan sepanjang jalur seri
+        addFlowParticlesAlongLine(simGroup, posTermVec, cap1.leftPin, 0x0d9488, 2, 0.5);
+        addFlowParticlesAlongLine(simGroup, cap1.rightPin, cap2.leftPin, 0x0d9488, 2, 0.5);
+        addFlowParticlesAlongLine(simGroup, new THREE.Vector3(rightCornerX, negTermVec.y, 0), negTermVec, 0x0284c7, 3, 0.45);
+
+        trackedLabels.push(
+          { text: `Baterai (${p.vSource} V)`, pos: new THREE.Vector3(batX, 1.05, 0), color: '#059669' },
+          { text: `C₁ (${p.c1.toFixed(1)} μF)`, pos: new THREE.Vector3(-0.4, railY + scale1 / 2 + 0.15, 0), color: '#0d9488' },
+          { text: 'Konduktor Tengah (Q_netto = 0)', pos: new THREE.Vector3(0.6, railY - 0.48, 0), color: '#d97706' },
+          { text: `C₂ (${p.c2.toFixed(1)} μF)`, pos: new THREE.Vector3(1.6, railY + scale2 / 2 + 0.15, 0), color: '#0284c7' }
+        );
+      }
+    }
+
+    // 26.4 Energi Tersimpan & Rapat Energi
+    function buildScene_26_3(p) {
+      const size = 1.5 + (p.area / 6.0) * 1.4;
+      const sep = 0.7 + (p.dist / 3.0) * 1.5;
+
+      const topP = new THREE.Mesh(new THREE.BoxGeometry(size, 0.15, size), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
+      topP.position.y = sep / 2;
+      const botP = new THREE.Mesh(new THREE.BoxGeometry(size, 0.15, size), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+      botP.position.y = -sep / 2;
+      simGroup.add(topP, botP);
+
+      // Volume Rapat Energi u_E bersinar lembut
+      const uIntensity = Math.min(0.65, 0.12 + Math.pow(p.voltage / p.dist, 2) * 0.002);
+      if (state.showGaussSurface) {
+        const volGeo = new THREE.BoxGeometry(size * 0.95, sep - 0.16, size * 0.95);
+        simGroup.add(new THREE.Mesh(volGeo, new THREE.MeshPhysicalMaterial({
+          color: 0x14b8a6,
+          transparent: true,
+          opacity: uIntensity,
+          depthWrite: false
+        })));
+      }
+
+      if (state.showFieldLines) {
+        const span = size * 0.68;
+        for (let ix = -1; ix <= 1; ix++) {
+          for (let iz = -1; iz <= 1; iz++) {
+            const s = new THREE.Vector3(ix * (span / 2), sep / 2 - 0.08, iz * (span / 2));
+            simGroup.add(createVectorArrow(s, new THREE.Vector3(0, -1, 0), sep - 0.16, 0xf97316, 0.022));
+          }
+        }
+      }
+
+      trackedLabels.push(
+        { text: 'Pelat +Q', pos: new THREE.Vector3(size / 2, sep / 2 + 0.1, 0), color: '#e11d48' },
+        { text: 'Volume Rapat Energi u_E = ½ε₀E²', pos: new THREE.Vector3(0, 0, size / 2), color: '#0d9488' },
+        { text: 'Pelat −Q', pos: new THREE.Vector3(size / 2, -sep / 2 - 0.1, 0), color: '#2563eb' }
+      );
+    }
+
+    // 26.5-26.7 Dielektrik & Polarisasi Dipol
+    function buildScene_26_4(p) {
+      const plateW = 2.6, plateD = 2.2, sep = 1.8;
+      const leftPlate = new THREE.Mesh(new THREE.BoxGeometry(0.16, plateW, plateD), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
+      leftPlate.position.x = -sep / 2 - 0.1;
+      const rightPlate = new THREE.Mesh(new THREE.BoxGeometry(0.16, plateW, plateD), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+      rightPlate.position.x = sep / 2 + 0.1;
+      simGroup.add(leftPlate, rightPlate);
+
+      if (p.insertion > 0.02) {
+        const dielH = plateW * p.insertion;
+        const dielGeo = new THREE.BoxGeometry(sep - 0.08, dielH, plateD - 0.1);
+        const dielMesh = new THREE.Mesh(dielGeo, new THREE.MeshPhysicalMaterial({
+          color: 0xfbbf24,
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false
+        }));
+        dielMesh.position.y = (plateW - dielH) / 2;
+        simGroup.add(dielMesh);
+        simGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(dielGeo), new THREE.LineBasicMaterial({ color: 0xd97706 })).translateY((plateW - dielH) / 2));
+      }
+
+      const rows = 4, cols = 3;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const y = -plateW * 0.36 + (r / (rows - 1)) * (plateW * 0.72);
+          const z = -plateD * 0.32 + (c / (cols - 1)) * (plateD * 0.64);
+          const dipole = new THREE.Group();
+          dipole.position.set(0, y, z);
+
+          const negBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+          negBall.position.x = -0.14;
+          const posBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
+          posBall.position.x = 0.14;
+          const link = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.28, 8).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x475569 }));
+          dipole.add(negBall, posBall, link);
+
+          const baseRandomZ = ((r * 7 + c * 13) % 10 - 5) * 0.35;
+          const alignStrength = p.eFieldOn ? Math.min(0.95, 0.35 + (p.kappa - 1) * 0.12) : 0;
+          dipole.rotation.z = baseRandomZ * (1 - alignStrength);
+
+          simGroup.add(dipole);
+          animatedItems.push({
+            type: 'dipoleOsc',
+            mesh: dipole,
+            targetZ: baseRandomZ * (1 - alignStrength),
+            phase: r + c * 1.3,
+            aligned: p.eFieldOn
+          });
+        }
+      }
+
+      if (state.showFieldLines && p.eFieldOn) {
+        simGroup.add(createVectorArrow(new THREE.Vector3(-0.75, plateW / 2 + 0.3, 0), new THREE.Vector3(1, 0, 0), 1.5, 0xf97316, 0.032));
+        if (p.insertion > 0.1 && p.kappa > 1.1) {
+          const indLen = Math.min(1.2, 1.5 * ((p.kappa - 1) / p.kappa) * p.insertion);
+          simGroup.add(createVectorArrow(new THREE.Vector3(indLen / 2, plateW / 2 + 0.58, 0), new THREE.Vector3(-1, 0, 0), indLen, 0x0d9488, 0.028));
+        }
+      }
+
+      trackedLabels.push(
+        { text: 'Pelat +σ', pos: new THREE.Vector3(-sep / 2 - 0.1, plateW / 2 + 0.1, 0), color: '#e11d48' },
+        { text: 'Pelat −σ', pos: new THREE.Vector3(sep / 2 + 0.1, plateW / 2 + 0.1, 0), color: '#2563eb' },
+        { text: `Dielektrik (κ = ${p.kappa.toFixed(1)})`, pos: new THREE.Vector3(0, -plateW / 2 - 0.15, 0), color: '#d97706' },
+        { text: 'Medan Luar E₀ & Induksi E_ind', pos: new THREE.Vector3(0.75, plateW / 2 + 0.45, 0), color: '#0d9488' }
+      );
+    }
+
+    // 30.1 Hukum Biot-Savart
+    function buildScene_30_1(p) {
+      const sign = p.reverseCurrent ? -1 : 1;
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.65, roughness: 0.25 });
+
+      if (p.conductorType === 'wire') {
+        simGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 5.2, 24), wireMat));
+        simGroup.add(createVectorArrow(new THREE.Vector3(0.32, -0.7 * sign, 0), new THREE.Vector3(0, sign, 0), 1.4, 0xf43f5e, 0.036));
+
+        // Partikel aliran arus pada kawat lurus sesuai arah sign (+Y atau -Y)
+        addFlowParticlesAlongLine(
+          simGroup,
+          new THREE.Vector3(0, -2.5 * sign, 0),
+          new THREE.Vector3(0, 2.5 * sign, 0),
+          0xf43f5e,
+          4,
+          0.35 + p.current * 0.04
+        );
+
+        const aRadius = 0.7 + (p.distanceOrX / 3.0) * 1.7;
+        if (state.showFieldLines) {
+          [-1.1, 0, 1.1].forEach((y) => {
+            [0.85, aRadius, 2.35].forEach((rad, rIdx) => {
+              const isProbeRing = rIdx === 1;
+              const ringColor = isProbeRing ? 0x7c3aed : 0x10b981;
+              const torus = new THREE.Mesh(
+                new THREE.TorusGeometry(rad, isProbeRing ? 0.028 : 0.016, 10, 48),
+                new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: isProbeRing ? 0.92 : 0.5 })
+              );
+              torus.rotation.x = Math.PI / 2;
+              torus.position.y = y;
+              simGroup.add(torus);
+
+              // Kerucut penunjuk arah tangensial pada lingkaran ungu sesuai Kaidah Tangan Kanan (I x r_hat)
+              if (isProbeRing) {
+                [0, Math.PI].forEach((ang) => {
+                  const conePos = new THREE.Vector3(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+                  const tangentDir = new THREE.Vector3(sign * Math.sin(ang), 0, -sign * Math.cos(ang)).normalize();
+                  const cone = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.085, 0.22, 14),
+                    new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.3 })
+                  );
+                  cone.position.copy(conePos);
+                  cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangentDir);
+                  simGroup.add(cone);
+                });
+              }
+            });
+          });
+
+          // Rotasi berlawanan arah jarum jam dilihat dari ujung panah arus (+Y -> sudut phi berkurang)
+          for (let i = 0; i < 6; i++) {
+            const pMesh = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 12), new THREE.MeshBasicMaterial({ color: 0x7c3aed }));
+            simGroup.add(pMesh);
+            animatedItems.push({ type: 'orbitXZ', mesh: pMesh, radius: aRadius, y: 0, phase: (i / 6) * Math.PI * 2, speed: -sign * (0.75 + p.current * 0.08) });
+          }
+        }
+
+        if (state.showNormalVectors) {
+          const bLen = Math.min(1.6, 0.5 + (p.current / p.distanceOrX) * 0.14);
+          simGroup.add(createVectorArrow(new THREE.Vector3(aRadius, 0, 0), new THREE.Vector3(0, 0, -sign), bLen, 0x10b981, 0.04));
+        }
+
+        trackedLabels.push(
+          { text: `Arus Kawat I = ${p.current.toFixed(1)} A`, pos: new THREE.Vector3(0.35, 0.8 * sign, 0), color: '#e11d48' },
+          { text: `Jarak Uji a = ${p.distanceOrX.toFixed(1)} cm`, pos: new THREE.Vector3(aRadius / 2, -0.15, 0), color: '#475569' },
+          { text: 'Medan Singgung B', pos: new THREE.Vector3(aRadius, 0.2, -0.7 * sign), color: '#059669' }
+        );
+      } else {
+        const loopR = 1.45;
+        const torus = new THREE.Mesh(new THREE.TorusGeometry(loopR, 0.1, 20, 48), wireMat);
+        torus.rotation.y = Math.PI / 2;
+        simGroup.add(torus);
+
+        // Penunjuk arah arus I pada loop melingkar (+Y ke +Z menghasilkan B ke +X sesuai kaidah tangan kanan)
+        const loopArrow = new THREE.Mesh(
+          new THREE.ConeGeometry(0.13, 0.3, 14),
+          new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.3 })
+        );
+        loopArrow.position.set(0, loopR, 0);
+        loopArrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, sign));
+        simGroup.add(loopArrow);
+
+        for (let i = 0; i < 6; i++) {
+          const cMesh = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+          simGroup.add(cMesh);
+          animatedItems.push({ type: 'orbitYZ', mesh: cMesh, radius: loopR, x: 0, phase: (i / 6) * Math.PI * 2, speed: sign * (0.8 + p.current * 0.08) });
+        }
+
+        const xPos = (p.distanceOrX / 3.0) * 2.6;
+        const pointP = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 16), new THREE.MeshBasicMaterial({ color: 0x7c3aed }));
+        pointP.position.set(xPos, 0, 0);
+        simGroup.add(pointP);
+
+        if (state.showFieldLines) {
+          [-0.7, 0, 0.7].forEach((yo) => {
+            simGroup.add(createVectorArrow(new THREE.Vector3(-2.4 * sign, yo, 0), new THREE.Vector3(sign, 0, 0), 4.8, 0x10b981, 0.018));
+          });
+        }
+
+        if (state.showNormalVectors) {
+          const bScale = 1.6 / Math.pow(1 + Math.pow(p.distanceOrX / 1.5, 2), 1.5);
+          simGroup.add(createVectorArrow(new THREE.Vector3(xPos, 0, 0), new THREE.Vector3(sign, 0, 0), Math.max(0.35, bScale), 0x7c3aed, 0.042));
+        }
+
+        trackedLabels.push(
+          { text: `Loop Arus I = ${p.current.toFixed(1)} A`, pos: new THREE.Vector3(0, loopR + 0.15, 0), color: '#e11d48' },
+          { text: `Titik P (x = ${p.distanceOrX.toFixed(1)} cm)`, pos: new THREE.Vector3(xPos, -0.25, 0), color: '#7c3aed' },
+          { text: 'Medan Aksial B⃗_x', pos: new THREE.Vector3(xPos + 0.8 * sign, 0.25, 0), color: '#059669' }
+        );
+      }
+    }
+
+    // 30.2 Gaya Magnetik Dua Kawat Sejajar
+    function buildScene_30_2(p) {
+      const halfSep = 0.5 + (p.wireSep / 3.5) * 1.4;
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.65, roughness: 0.25 });
+
+      const w1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 5.2, 24).rotateZ(Math.PI / 2), wireMat);
+      w1.position.set(0, 0, -halfSep);
+      const w2 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 5.2, 24).rotateZ(Math.PI / 2), wireMat);
+      w2.position.set(0, 0, halfSep);
+      simGroup.add(w1, w2);
+
+      const dir2 = p.sameDirection ? 1 : -1;
+      simGroup.add(createVectorArrow(new THREE.Vector3(-0.8, 0.28, -halfSep), new THREE.Vector3(1, 0, 0), 1.6, 0xf43f5e, 0.034));
+      simGroup.add(createVectorArrow(new THREE.Vector3(-0.8 * dir2, 0.28, halfSep), new THREE.Vector3(dir2, 0, 0), 1.6, 0xf97316, 0.034));
+
+      for (let i = 0; i < 4; i++) {
+        const m1 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshBasicMaterial({ color: 0xe11d48 }));
+        simGroup.add(m1);
+        animatedItems.push({ type: 'lineFlow', mesh: m1, start: new THREE.Vector3(-2.5, 0, -halfSep), end: new THREE.Vector3(2.5, 0, -halfSep), phase: i / 4, speed: 0.35 + p.i1 * 0.04 });
+
+        const m2 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshBasicMaterial({ color: 0xea580c }));
+        simGroup.add(m2);
+        animatedItems.push({ type: 'lineFlow', mesh: m2, start: new THREE.Vector3(-2.5 * dir2, 0, halfSep), end: new THREE.Vector3(2.5 * dir2, 0, halfSep), phase: i / 4, speed: 0.35 + p.i2 * 0.04 });
+      }
+
+      if (state.showFieldLines) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(halfSep * 2, 0.022, 12, 56), new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.6 }));
+        ring.rotation.y = Math.PI / 2;
+        ring.position.set(0, 0, halfSep);
+        simGroup.add(ring);
+      }
+
+      if (state.showNormalVectors) {
+        simGroup.add(createVectorArrow(new THREE.Vector3(0, 0, -halfSep), new THREE.Vector3(0, dir2, 0), 0.95, 0x10b981, 0.035));
+        const forceMag = Math.min(1.3, 0.45 + (p.i1 * p.i2) / (p.wireSep * 80));
+        const f1Dir = p.sameDirection ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 0, -1);
+        simGroup.add(createVectorArrow(new THREE.Vector3(0, 0, -halfSep), f1Dir, forceMag, 0x7c3aed, 0.042));
+        simGroup.add(createVectorArrow(new THREE.Vector3(0, 0, halfSep), f1Dir.clone().negate(), forceMag, 0x7c3aed, 0.042));
+      }
+
+      trackedLabels.push(
+        { text: `Kawat 1 (I₁ = ${p.i1.toFixed(1)} A)`, pos: new THREE.Vector3(-1.8, 0.2, -halfSep), color: '#e11d48' },
+        { text: `Kawat 2 (I₂ = ${p.i2.toFixed(1)} A)`, pos: new THREE.Vector3(-1.8, 0.2, halfSep), color: '#ea580c' },
+        { text: p.sameDirection ? 'Gaya Tarik F₁ & F₂' : 'Gaya Tolak F⃗₁ & F⃗₂', pos: new THREE.Vector3(0.4, -0.25, 0), color: '#7c3aed' }
+      );
+    }
+
+    // 30.3 Hukum Ampère & Solenoida/Toroida
+    function buildScene_30_3(p) {
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.7, roughness: 0.25 });
+
+      if (p.coilType === 'solenoid') {
+        const len = 4.2, rad = 0.95;
+        const turns = p.turnsN;
+        for (let i = 0; i < turns; i++) {
+          const x = -len / 2 + (i / (turns - 1)) * len;
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.055, 12, 36), wireMat);
+          ring.rotation.y = Math.PI / 2;
+          ring.position.x = x;
+          simGroup.add(ring);
+        }
+
+        if (state.showGaussSurface) {
+          // Lintasan Ampère persegi panjang menembus dinding solenoida
+          const ampGeo = new THREE.BoxGeometry(2.2, 1.4, 0.04);
+          const ampEdges = new THREE.LineSegments(new THREE.EdgesGeometry(ampGeo), new THREE.LineBasicMaterial({ color: 0x7c3aed }));
+          ampEdges.position.y = 0.7;
+          simGroup.add(ampEdges);
+        }
+
+        if (state.showFieldLines) {
+          [-0.45, 0, 0.45].forEach((y) => {
+            [-0.45, 0.45].forEach((z) => {
+              const s = new THREE.Vector3(-2.8, y, z);
+              const e = new THREE.Vector3(2.8, y, z);
+              simGroup.add(createVectorArrow(s, new THREE.Vector3(1, 0, 0), 5.6, 0x10b981, 0.024));
+              addFlowParticlesAlongLine(simGroup, s, e, 0x059669, 2, 0.35 + p.current * 0.05);
+            });
+          });
+        }
+
+        trackedLabels.push(
+          { text: `Solenoida (N = ${p.turnsN} lilitan)`, pos: new THREE.Vector3(-1.4, rad + 0.15, 0), color: '#d97706' },
+          { text: 'Lintasan Ampère (∮ B·ds = μ₀NI)', pos: new THREE.Vector3(0, 1.5, 0), color: '#7c3aed' },
+          { text: 'Medan Seragam B = μ₀nI', pos: new THREE.Vector3(2.3, 0.45, 0), color: '#059669' }
+        );
+      } else {
+        const majorR = 1.65, minorR = 0.48;
+        const turns = p.turnsN * 2;
+        for (let i = 0; i < turns; i++) {
+          const ang = (i / turns) * Math.PI * 2;
+          const coil = new THREE.Mesh(new THREE.TorusGeometry(minorR, 0.045, 10, 24), wireMat);
+          coil.position.set(Math.cos(ang) * majorR, 0, Math.sin(ang) * majorR);
+          coil.rotation.y = -ang;
+          simGroup.add(coil);
+        }
+
+        if (state.showFieldLines) {
+          const bRing = new THREE.Mesh(
+            new THREE.TorusGeometry(majorR, 0.032, 12, 64),
+            new THREE.MeshBasicMaterial({ color: 0x10b981 })
+          );
+          bRing.rotation.x = Math.PI / 2;
+          simGroup.add(bRing);
+
+          for (let i = 0; i < 6; i++) {
+            const pMesh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 12), new THREE.MeshBasicMaterial({ color: 0x7c3aed }));
+            simGroup.add(pMesh);
+            animatedItems.push({ type: 'orbitXZ', mesh: pMesh, radius: majorR, y: 0, phase: (i / 6) * Math.PI * 2, speed: 0.7 + p.current * 0.07 });
+          }
+        }
+
+        trackedLabels.push(
+          { text: `Toroida (N = ${p.turnsN} lilitan)`, pos: new THREE.Vector3(0, 0.6, majorR), color: '#d97706' },
+          { text: 'Medan Magnet Terkurung B⃗', pos: new THREE.Vector3(majorR, 0.3, 0), color: '#059669' }
+        );
+      }
+    }
+
+    // 30.5-30.6 Fluks Magnetik & Magnetisme Materi
+    function buildScene_30_4(p) {
+      // Balok sampel bahan magnetik di tengah
+      const blockGeo = new THREE.BoxGeometry(2.6, 1.8, 1.8);
+      const blockColor = p.materialType === 'ferro' ? 0x7c3aed : p.materialType === 'para' ? 0x0ea5e9 : 0xf59e0b;
+      simGroup.add(new THREE.Mesh(blockGeo, new THREE.MeshPhysicalMaterial({
+        color: blockColor,
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false
+      })));
+      simGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(blockGeo), new THREE.LineBasicMaterial({ color: blockColor })));
+
+      // Dipol magnetik atomik (jarum N-S) di dalam bahan
+      for (let ix = -1; ix <= 1; ix++) {
+        for (let iy = -1; iy <= 1; iy++) {
+          for (let iz = -1; iz <= 1; iz++) {
+            const magDipole = new THREE.Group();
+            magDipole.position.set(ix * 0.75, iy * 0.55, iz * 0.55);
+
+            const southCone = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.2, 10).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+            southCone.position.x = -0.1;
+            const northCone = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.2, 10).rotateZ(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
+            northCone.position.x = 0.1;
+            magDipole.add(southCone, northCone);
+
+            const align = Math.min(0.95, (p.extB / 10) * (1 - p.tempNoise * 0.5));
+            const randAng = ((ix * 7 + iy * 13 + iz * 5) % 9) * 0.35;
+            const dirOffset = p.materialType === 'dia' ? Math.PI : 0;
+            magDipole.rotation.z = dirOffset + randAng * (1 - align);
+
+            simGroup.add(magDipole);
+            animatedItems.push({
+              type: 'dipoleOsc',
+              mesh: magDipole,
+              targetZ: magDipole.rotation.z,
+              phase: ix + iy + iz,
+              aligned: align > 0.4
+            });
+          }
+        }
+      }
+
+      if (state.showFieldLines && p.extB > 0) {
+        [-0.6, 0.6].forEach((y) => {
+          simGroup.add(createVectorArrow(new THREE.Vector3(-2.7, y, 0), new THREE.Vector3(1, 0, 0), 5.4, 0x10b981, 0.022));
+        });
+      }
+
+      trackedLabels.push(
+        { text: 'Dipol Magnetik Atomik (Utara-Selatan)', pos: new THREE.Vector3(0, 0.65, 0.55), color: '#7c3aed' },
+        { text: `Medan Luar B₀ = ${p.extB.toFixed(1)} mT`, pos: new THREE.Vector3(-2.1, 0.75, 0), color: '#059669' },
+        { text: 'Fluks Tertutup ∮ B·dA = 0', pos: new THREE.Vector3(0, -1.05, 0), color: '#475569' }
+      );
+    }
+
+    /**
+     * =========================================================================
+     * LABEL KOMPONEN 3D PROYEKSI LAYAR DENGAN DETEKSI ANTI-TUMPANG-TINDIH
+     * =========================================================================
+     */
+    function update3DLabels() {
+      const overlay = document.getElementById('labels-overlay');
+      const svg = document.getElementById('label-leader-lines');
+      const container = document.getElementById('three-container');
+
+      if (!state.showLabels || !camera || !container) {
+        overlay.innerHTML = '';
+        svg.innerHTML = '';
+        return;
+      }
+
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width === 0 || height === 0) return;
+
+      const projected = trackedLabels
+        .map((item) => {
+          const vec = item.pos.clone().project(camera);
+          if (vec.z > 1) return null;
+          const anchorX = (vec.x * 0.5 + 0.5) * width;
+          const anchorY = (-vec.y * 0.5 + 0.5) * height;
+          return {
+            ...item,
+            anchorX,
+            anchorY,
+            boxX: Math.min(Math.max(anchorX + 22, 12), width - 185),
+            boxY: Math.min(Math.max(anchorY - 22, 52), height - 62)
+          };
+        })
+        .filter(Boolean);
+
+      const minGapY = 32;
+      for (let iter = 0; iter < 6; iter++) {
+        for (let i = 0; i < projected.length; i++) {
+          for (let j = i + 1; j < projected.length; j++) {
+            const a = projected[i];
+            const b = projected[j];
+            if (Math.abs(a.boxX - b.boxX) < 165 && Math.abs(b.boxY - a.boxY) < minGapY) {
+              const push = (minGapY - Math.abs(b.boxY - a.boxY)) * 0.55;
+              if (b.boxY >= a.boxY) {
+                a.boxY = Math.max(52, a.boxY - push);
+                b.boxY = Math.min(height - 62, b.boxY + push);
+              } else {
+                a.boxY = Math.min(height - 62, a.boxY + push);
+                b.boxY = Math.max(52, b.boxY - push);
+              }
+            }
+          }
+        }
+      }
+
+      let htmlBuffer = '';
+      let svgBuffer = '';
+
+      projected.forEach((pt) => {
+        svgBuffer += `
+          <circle cx="${pt.anchorX.toFixed(1)}" cy="${pt.anchorY.toFixed(1)}" r="3.5" fill="${pt.color}" />
+          <polyline points="${pt.anchorX.toFixed(1)},${pt.anchorY.toFixed(1)} ${(pt.boxX + 6).toFixed(1)},${(pt.boxY + 12).toFixed(1)}"
+            fill="none" stroke="${pt.color}" stroke-width="1.5" stroke-opacity="0.85" />
+        `;
+
+        htmlBuffer += `
+          <div style="left:${pt.boxX.toFixed(1)}px; top:${pt.boxY.toFixed(1)}px; border-color:${pt.color};"
+            class="absolute px-2.5 py-0.5 rounded-full bg-white/95 backdrop-blur-xs border-2 text-xs font-extrabold whitespace-nowrap shadow-sm">
+            <span style="color:${pt.color};">${pt.text}</span>
+          </div>
+        `;
+      });
+
+      svg.innerHTML = svgBuffer;
+      overlay.innerHTML = htmlBuffer;
+    }
+
+    /**
+     * Loop Animasi Utama 60 FPS
+     */
+    let lastTimestamp = 0;
+    function animateLoop(timestamp) {
+      requestAnimationFrame(animateLoop);
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+      lastTimestamp = timestamp;
+
+      if (state.isPlaying) {
+        state.time += dt;
+        animatedItems.forEach((item) => {
+          if (item.type === 'lineFlow') {
+            item.phase = (item.phase + dt * item.speed) % 1;
+            item.mesh.position.lerpVectors(item.start, item.end, item.phase);
+          } else if (item.type === 'orbitXZ') {
+            item.phase += dt * item.speed;
+            item.mesh.position.set(Math.cos(item.phase) * item.radius, item.y, Math.sin(item.phase) * item.radius);
+          } else if (item.type === 'orbitYZ') {
+            item.phase += dt * item.speed;
+            item.mesh.position.set(item.x, Math.cos(item.phase) * item.radius, Math.sin(item.phase) * item.radius);
+          } else if (item.type === 'dipoleOsc') {
+            const wobble = item.aligned ? Math.sin(state.time * 4 + item.phase) * 0.04 : Math.sin(state.time * 2 + item.phase) * 0.25;
+            item.mesh.rotation.z = item.targetZ + wobble;
+          }
+        });
+      }
+
+      if (controls) controls.update();
+      renderer.render(scene, camera);
+      update3DLabels();
+    }
+
+    function refreshAllUI() {
+      applyModuleTheme();
+      renderNavigation();
+      renderLeftControls();
+      rebuild3DScene();
+      updateRightPanel();
+    }
+
+    function bindGlobalControls() {
+      document.getElementById('btn-play-pause').addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        document.getElementById('play-pause-icon').textContent = state.isPlaying ? '⏸' : '▶';
+        document.getElementById('play-pause-text').textContent = state.isPlaying ? 'Jeda' : 'Putar';
+      });
+
+      document.getElementById('btn-reset-params').addEventListener('click', () => {
+        loadSubmoduleDefaults();
+        renderLeftControls();
+        rebuild3DScene();
+        updateRightPanel();
+      });
+
+      document.getElementById('btn-reset-camera').addEventListener('click', resetCameraView);
+
+      document.getElementById('toggle-field-lines').addEventListener('change', (e) => {
+        state.showFieldLines = e.target.checked;
+        rebuild3DScene();
+      });
+
+      document.getElementById('toggle-gauss-surface').addEventListener('change', (e) => {
+        state.showGaussSurface = e.target.checked;
+        rebuild3DScene();
+      });
+
+      document.getElementById('toggle-normal-vectors').addEventListener('change', (e) => {
+        state.showNormalVectors = e.target.checked;
+        rebuild3DScene();
+      });
+
+      document.getElementById('toggle-labels').addEventListener('change', (e) => {
+        state.showLabels = e.target.checked;
+        update3DLabels();
+      });
+    }
+
+    window.onload = function () {
+      try {
+        loadSubmoduleDefaults();
+        initThreeJS();
+        bindGlobalControls();
+        refreshAllUI();
+        animateLoop(0);
+      } catch (err) {
+        console.error('Kesalahan inisialisasi simulasi 3D:', err);
+      }
+    };
+  </script>
+</body>
+</html>
